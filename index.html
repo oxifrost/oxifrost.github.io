@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#031524">
+  <title>Oxifrost — AI model gateway built in Rust</title>
+  <meta name="description" content="Route model requests to Amazon Bedrock, Azure OpenAI, Google Vertex AI, OCI, Triton and OpenAI-compatible providers. Manage access, budgets and audit records in one Rust gateway.">
+  <link rel="canonical" href="https://oxifrost.com/">
+  <meta property="og:title" content="Oxifrost — One gateway. Many models.">
+  <meta property="og:description" content="A Rust gateway for model routing, access control and usage accounting.">
+  <meta property="og:image" content="https://oxifrost.com/assets/bridge.webp">
+  <meta property="og:url" content="https://oxifrost.com/">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/oxifrost.png">
+  <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/bridge.webp" as="image">
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body id="top">
+<a class="skip" href="#content">Skip to content</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.67 22.61c.58.11.8-.25.8-.56v-2.16c-3.25.7-3.93-1.37-3.93-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.73.09-.71.09-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.8 2.74 1.28 3.4.98.1-.75.4-1.26.74-1.55-2.59-.29-5.31-1.29-5.31-5.75 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.6.23 2.78.11 3.08.75.81 1.2 1.85 1.2 3.12 0 4.47-2.72 5.45-5.32 5.74.42.36.79 1.08.79 2.19v3.13c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top"><img src="assets/oxifrost.webp" alt="" width="44" height="44">Oxifrost</a>
+    <nav aria-label="Main"><a href="#gateway">Gateway</a><a href="#libraries">Libraries</a></nav>
+    <a class="git" href="https://github.com/oxifrost"><svg aria-hidden="true"><use href="#github"/></svg>GitHub<svg aria-hidden="true"><use href="#out"/></svg></a>
+  </div>
+</header>
+<main id="content">
+  <section class="hero" aria-labelledby="title">
+    <img class="art" src="assets/bridge.webp" fetchpriority="high" alt="A vermilion suspension bridge spans a glacial fjord beneath an orange sun.">
+    <div class="wrap">
+      <div class="intro">
+        <p class="label"><span class="dash"></span>AI model gateway · In development</p>
+        <h1 id="title">One gateway.<br>Many models<span>.</span></h1>
+        <p class="lead">Give teams one way to access AI models across providers. Choose who can use each model and track what each project spends.</p>
+        <div class="actions"><a class="btn" href="#gateway">Explore the gateway <svg aria-hidden="true"><use href="#right"/></svg></a><a class="more" href="#libraries">Public libraries <span aria-hidden="true">↓</span></a></div>
+      </div>
+    </div>
+  </section>
+  <div class="band">
+    <div class="wrap backends">
+      <span class="micro">Connects to</span>
+      <span><img src="assets/providers/aws.svg" alt="">Amazon Bedrock</span><span><img src="assets/providers/microsoft-azure.svg" alt="">Azure OpenAI</span><span><img src="assets/providers/google-cloud.svg" alt="">Google Vertex AI</span>
+      <span><img src="assets/providers/oracle-mark.svg" alt="">OCI Generative AI</span><span><img src="assets/providers/nvidia-mark.svg" alt="">NVIDIA Triton</span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>OpenAI-compatible APIs</span>
+    </div>
+  </div>
+  <section class="wrap block" id="gateway">
+    <p class="label"><span class="dash"></span>The gateway</p>
+    <h2>Keep your client. Choose the backend.</h2>
+    <div class="features">
+      <article>
+        <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="5" cy="16" r="3"/><circle cx="26" cy="6" r="3"/><circle cx="26" cy="26" r="3"/><path d="M8 16h3c7 0 4-10 10-10h2M11 16c7 0 4 10 10 10h2"/></svg>
+        <h3>Switch providers</h3>
+        <p>Move a model to another provider or region without changing the applications that use it.</p>
+      </article>
+      <article>
+        <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 2 27 6v9c0 7-6 12-11 15-5-3-11-8-11-15V6zM11 15l4 4 7-8"/></svg>
+        <h3>Control access</h3>
+        <p>Use your existing sign-in system to give each team access to the models it needs.</p>
+      </article>
+      <article>
+        <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 4v24h24M10 22v-7m7 7V6m7 16V11"/></svg>
+        <h3>Manage spending</h3>
+        <p>Set budgets for people, projects and shared services. See how their usage adds up across providers.</p>
+      </article>
+    </div>
+  </section>
+  <section class="wrap block libraries" id="libraries">
+    <div>
+      <p class="label"><span class="dash"></span>Public libraries</p>
+      <h2>Read a model catalog.</h2>
+      <p>The gateway is in private development. Our public Rust and Python libraries let you extract model IDs from OpenAI, Anthropic and Codex catalogs locally.</p>
+    </div>
+    <div class="packages">
+      <a href="https://crates.io/crates/oxifrost"><strong>Rust</strong><code>cargo add oxifrost</code><svg aria-hidden="true"><use href="#out"/></svg></a>
+      <a href="https://pypi.org/project/oxifrost/"><strong>Python</strong><code>pip install oxifrost</code><svg aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="assets/oxifrost.webp" width="32" height="32" alt="">Oxifrost</a><a href="assets/oxifrost.png" download="oxifrost.png">Download logo</a><a href="https://github.com/oxifrost">GitHub ↗</a></div></footer>
+</body>
+</html>
