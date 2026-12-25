@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#031524">
+  <title>Audit events — Oxifrost</title>
+  <meta name="description" content="The format of the audit events that the Oxifrost gateway sends: every field of every kind of event, samples to download, and what a receiver has to do.">
+  <link rel="canonical" href="https://oxifrost.com/audit-events/">
+  <meta property="og:title" content="Audit events — Oxifrost">
+  <meta property="og:description" content="Every field of every audit event, with samples to download.">
+  <meta property="og:image" content="https://oxifrost.com/assets/bridge.webp">
+  <meta property="og:url" content="https://oxifrost.com/audit-events/">
+  <meta property="og:type" content="article">
+  <link rel="icon" type="image/png" href="/assets/oxifrost.png">
+  <link rel="preload" href="/assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css?v=3">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.67 22.61c.58.11.8-.25.8-.56v-2.16c-3.25.7-3.93-1.37-3.93-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.73.09-.71.09-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.8 2.74 1.28 3.4.98.1-.75.4-1.26.74-1.55-2.59-.29-5.31-1.29-5.31-5.75 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.6.23 2.78.11 3.08.75.81 1.2 1.85 1.2 3.12 0 4.47-2.72 5.45-5.32 5.74.42.36.79 1.08.79 2.19v3.13c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="/"><img src="/assets/oxifrost.webp" alt="" width="44" height="44">Oxifrost</a>
+    <nav aria-label="Main"><a href="/#gateway">Gateway</a><a href="/#libraries">Libraries</a><a href="/audit-events/" aria-current="page">Audit events</a></nav>
+    <a class="git" href="https://github.com/oxifrost"><svg aria-hidden="true"><use href="#github"/></svg>GitHub<svg aria-hidden="true"><use href="#out"/></svg></a>
+  </div>
+</header>
+<!-- Written by a script from the documentation of the gateway, like the samples in this folder. -->
+<main id="content" class="wrap reference">
+<nav class="contents" aria-label="On this page">
+<ul>
+<li><a href="#fields-of-every-event">Fields of every event</a></li>
+<li><a href="#the-event-of-a-call">The event of a call</a></li>
+<li><a href="#a-call-without-an-outcome">A call without an outcome</a></li>
+<li><a href="#a-budget-warning">A budget warning</a></li>
+<li><a href="#the-result-of-a-guardrail">The result of a guardrail</a></li>
+<li><a href="#identity">Identity</a></li>
+<li><a href="#events-that-belong-together">Events that belong together</a></li>
+<li><a href="#when-the-format-changes">When the format changes</a></li>
+<li><a href="#what-a-receiver-does">What a receiver does</a></li>
+<li><a href="#the-samples">The samples</a></li>
+</ul>
+</nav>
+<article>
+<h1 id="audit-events">Audit events</h1>
+<p>Oxifrost sends an audit event for every call: who made it, which model answered, how many tokens it took and what it cost. A receiver is a system that gets these events, such as your audit system. You can have several, and each gets every event. This page is for developers who write a receiver, or a converter to the format of another system. The operator of the gateway lists the receivers in its settings.</p>
+<p>An event is one JSON object in the body of an HTTP <code>POST</code>, with <code>Content-Type: application/json</code> and the key of the receiver in <code>Authorization: Bearer …</code>. This page describes <strong>format 1</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Kind of event</th>
+<th>Its <code>event_<wbr>type</code></th>
+<th>When Oxifrost sends it</th>
+<th>Samples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Kind of event"><a href="#the-event-of-a-call">A call</a></td>
+<td data-label="Its event_type">It has none</td>
+<td data-label="When Oxifrost sends it">After each request, including one that was refused</td>
+<td data-label="Samples"><a href="call-worked.json">worked</a>, <a href="call-refused.json">refused</a>, <a href="call-broken-off.json">broken off by the provider</a></td>
+</tr>
+<tr>
+<td data-label="Kind of event"><a href="#a-call-without-an-outcome">A call without an outcome</a></td>
+<td data-label="Its event_type"><code>outcome_<wbr>unknown</code></td>
+<td data-label="When Oxifrost sends it">One hour after a call began, if the gateway never saved how it ended</td>
+<td data-label="Samples"><a href="outcome-unknown.json">after a crash</a></td>
+</tr>
+<tr>
+<td data-label="Kind of event"><a href="#a-budget-warning">A budget warning</a></td>
+<td data-label="Its event_type"><code>budget_<wbr>threshold</code></td>
+<td data-label="When Oxifrost sends it">When the spending of an account or a group passes a mark</td>
+<td data-label="Samples"><a href="budget-warning.json">warning</a></td>
+</tr>
+<tr>
+<td data-label="Kind of event"><a href="#the-result-of-a-guardrail">The result of a guardrail</a></td>
+<td data-label="Its event_type"><code>guardrail_<wbr>result</code></td>
+<td data-label="When Oxifrost sends it">After each check, even when it found nothing</td>
+<td data-label="Samples"><a href="guardrail-result.json">result</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The event of a call has no <code>event_<wbr>type</code>.</strong> An event with an <code>event_<wbr>type</code> that you don't know is a new kind, and never a call.</p>
+<p>These have no event:</p>
+<ul>
+<li>Health checks.</li>
+<li>A request that the gateway turned away because too many events were waiting, or because it was about to stop.</li>
+<li>A call that came while the gateway couldn't reach the table of the outbox, which saves each event in DynamoDB before it goes to the queues. The caller got 503 <code>Audit store unavailable</code>, and no provider was called.</li>
+<li>A call whose event the queue didn't take. This can happen when a gateway uses SQS without the outbox. The caller got 503 <code>Audit queue unavailable</code> or an answer that broke off, but <strong>the provider may have answered, and the account may have been charged</strong>.</li>
+</ul>
+<p>In the tables, a dot goes into an object, <code>[]</code> stands for each entry of a list, and <code>.*</code> for names that are not fixed. Money is in nano-USD: 1,000,000,000 is one US dollar. All sizes are in bytes and all numbers are integers, unless the table says &quot;number&quot;.</p>
+<h2 id="fields-of-every-event">Fields of every event</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>format</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">The number of the format, now 1. <a href="#when-the-format-changes">When it changes</a></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>event_<wbr>id</code></td>
+<td data-label="Type">string, up to 128 characters</td>
+<td data-label="What it means">The name of this event. It stays the same when the event comes again. The names have different forms, so compare them as text</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>timestamp</code></td>
+<td data-label="Type">integer, seconds since 1970 (UTC)</td>
+<td data-label="What it means">When the gateway made the event. For a call that is its end, and for a call without an outcome its beginning</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-event-of-a-call">The event of a call</h2>
+<h3 id="who-and-what">Who and what</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>endpoint</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The path that was called, such as <code>/v1/messages</code>. IDs in the path are left out: <code>/v1/responses/{id}</code> is <code>/v1/responses</code>. Any other path is <code>unknown</code>, including the public documents of OIDC federation</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity</code></td>
+<td data-label="Type">object or null</td>
+<td data-label="What it means"><a href="#identity">Who called</a></td>
+<td data-label="When it is missing">Null when the gateway didn't recognize the caller, such as with a wrong key or when it was too busy to look, and for a public document</td>
+</tr>
+<tr>
+<td data-label="Field"><code>billing_<wbr>account</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The account that pays</td>
+<td data-label="When it is missing">Missing when the caller has no account, or wasn't recognized</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>path</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">The groups above the account, the nearest first</td>
+<td data-label="When it is missing">Missing when the account is in no group</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>account</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The provider account of the model, even when the call was refused and never got there</td>
+<td data-label="When it is missing">Missing when the model has none, when the gateway doesn't know the model, and when the caller may use none of its accounts</td>
+</tr>
+<tr>
+<td data-label="Field"><code>target</code></td>
+<td data-label="Type">object or null</td>
+<td data-label="What it means">The provider that the gateway tried last</td>
+<td data-label="When it is missing">Null when it tried none: the call was refused, or the gateway answered it by itself, such as with a stored response, the list of models or the start of a background response. Also null for <code>/v1/files</code> and <code>/v1/batches</code>, and at the end of a batch</td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>backend</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The kind of provider API, such as <code>native</code>, <code>converse</code> or <code>mantle</code></td>
+<td data-label="When it is missing">Never, inside <code>target</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>model</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the model at the provider</td>
+<td data-label="When it is missing">Never, inside <code>target</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>regions</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">The regions where the provider may run the call. Empty when the route names none</td>
+<td data-label="When it is missing">Never, inside <code>target</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>region</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The region that got the call. The provider can still run it in another one of <code>target.<wbr>regions</code></td>
+<td data-label="When it is missing">Missing when the model has no provider account</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>request_<wbr>id</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The ID that the provider gave the call. Quote it when you contact the provider's support</td>
+<td data-label="When it is missing">Null when the provider sent none</td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-it-ended">How it ended</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>result</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">How the call ended</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>model</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The model alias that the caller asked for, or the one of the stored response or conversation</td>
+<td data-label="When it is missing">Null when the request names no model or one that the gateway doesn't know, and when it was refused before the gateway read it</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>status</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">The HTTP status that the caller got. 101 is a Realtime session. For the run of a background response it is the one that a caller who waits would have got. The line on stdout and the exported span have the same status</td>
+<td data-label="When it is missing">Null when the caller left before there was one</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>elapsed_<wbr>ms</code></td>
+<td data-label="Type">integer, milliseconds</td>
+<td data-label="What it means">The time from the request to the end of the answer</td>
+<td data-label="When it is missing">Missing for a classifier's call, for the run of a background response and for the end of a batch</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>error</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. Two of them say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started</td>
+<td data-label="When it is missing">Null when nothing broke the call. That includes a call that the gateway refused, such as with a 429 for a limit. Missing for a classifier's call and for the end of a batch</td>
+</tr>
+<tr>
+<td data-label="Field"><code>stream_<wbr>error</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when a streamed answer broke off or had an error in it, or when the model broke the answer. A streamed answer also broke off when the caller left before its last event. The status can still be 200, because it was sent before. When an answer that isn't streamed breaks off, it is false, and <code>result.<wbr>error</code> has the reason. That is also so when the gateway holds back the end of a whole answer (<code>AnswerCutOff</code>), for speech as audio, except Grok's, and when the caller leaves a background stream or the replay of a stored response. When the whole answer is an error it can be true or false, so look at <code>provider_<wbr>error</code> for a call that the provider rejected</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>error</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">What the provider answered when it rejected the call</td>
+<td data-label="When it is missing">Missing when the provider didn't reject it</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>error.<wbr>status</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">The HTTP status of the provider. 200 when it reported the error inside a stream</td>
+<td data-label="When it is missing">Never, inside <code>provider_<wbr>error</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>error.<wbr>code</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The provider's own code, such as <code>rate_<wbr>limit_<wbr>exceeded</code></td>
+<td data-label="When it is missing">Null when the provider sent none, and for a classifier's call</td>
+</tr>
+<tr>
+<td data-label="Field"><code>request_<wbr>bytes</code></td>
+<td data-label="Type">integer, bytes</td>
+<td data-label="What it means">The size of the request. 0 when it has no body, or was refused before the gateway read it</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>response_<wbr>bytes</code></td>
+<td data-label="Type">integer, bytes</td>
+<td data-label="What it means">The size of the answer that the caller got</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tokens">Tokens</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>tokens</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">All tokens of the call. 0 for a rerank call without tokens, for AWS's own check, and for calls about files and batches</td>
+<td data-label="When it is missing">Null when <code>usage</code> is, and when the provider reported only a part of it</td>
+</tr>
+<tr>
+<td data-label="Field"><code>reserved</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">The tokens that the gateway held for the call before it began</td>
+<td data-label="When it is missing">Null when no limit of tokens or requests covers the call, even if it has a budget in money, when the call was refused before the gateway held anything, and at the end of a batch. 0 when the limits count only requests, when the call takes no tokens, such as one about files, and when a budget in money covers the call too and the model has the setting <code>zero_<wbr>estimate</code>, which then holds nothing in advance</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage</code></td>
+<td data-label="Type">object or null</td>
+<td data-label="What it means">The tokens by kind. A null inside it means that the provider didn't report this count, and 0 that it reported zero. For calls about files and batches <code>input</code> and <code>output</code> are 0. With <code>/v1/files</code> and <code>/v1/batches</code> that is also so when the gateway refused the call, as long as it knew the model and the caller may use it for batches</td>
+<td data-label="When it is missing">Null when the provider sent no usage, or one that the gateway can't use: seconds of audio, or numbers that contradict each other. Also null for any other call that was refused, or that only counts tokens</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>input</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">Input tokens that came from no cache</td>
+<td data-label="When it is missing">Null when not reported</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>output</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">Output tokens without the reasoning</td>
+<td data-label="When it is missing">Null when not reported</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>reasoning</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">Reasoning tokens</td>
+<td data-label="When it is missing">Null when not reported</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>cache_<wbr>read</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">Input tokens read from a cache</td>
+<td data-label="When it is missing">Null when not reported</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>cache_<wbr>write</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">Input tokens written to a cache</td>
+<td data-label="When it is missing">Null when not reported</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>cache_<wbr>write_<wbr>by_<wbr>ttl</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">The written tokens by how long the cache keeps them. Empty when not reported</td>
+<td data-label="When it is missing">Never, inside <code>usage</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>cache_<wbr>write_<wbr>by_<wbr>ttl.*</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">The tokens for one time: <code>5m</code>, <code>30m</code>, <code>1h</code> or <code>12h</code>. They are already in <code>usage.<wbr>cache_<wbr>write</code></td>
+<td data-label="When it is missing">Missing for a time that wasn't reported</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>input_<wbr>audio</code>, <code>usage.<wbr>input_<wbr>image</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">The part of the input that is audio or images. Don't add it to <code>usage.<wbr>input</code></td>
+<td data-label="When it is missing">Null when not reported</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>output_<wbr>audio</code>, <code>usage.<wbr>output_<wbr>image</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">The part of the output that is audio or images. Don't add it to <code>usage.<wbr>output</code></td>
+<td data-label="When it is missing">Null when not reported</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>total</code></td>
+<td data-label="Type">integer or null</td>
+<td data-label="What it means">The same as <code>tokens</code></td>
+<td data-label="When it is missing">Null when <code>tokens</code> is</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>rerank_<wbr>queries</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">Queries of a rerank call, which can have a price of their own</td>
+<td data-label="When it is missing">Missing for other calls</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>batch_<wbr>records</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">Records of a batch, which can have a price of their own. The end of a batch has those that the provider charges for, even when the gateway couldn't read the answer, and the creation of a batch with <code>/bedrock/v1/batches</code> all that were sent. 0 for other calls about files and batches</td>
+<td data-label="When it is missing">Missing for all other calls</td>
+</tr>
+<tr>
+<td data-label="Field"><code>usage.<wbr>harmful_<wbr>content_<wbr>units</code>, <code>usage.<wbr>private_<wbr>data_<wbr>units</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">The text units that AWS charged for its own check, one count for each group of labels</td>
+<td data-label="When it is missing">Missing for a group that the guardrail doesn't ask for, and for all other calls</td>
+</tr>
+</tbody>
+</table>
+<h3 id="cost">Cost</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>cost_<wbr>nanos</code></td>
+<td data-label="Type">integer or null, nano-USD</td>
+<td data-label="What it means">What the usage of the call costs. 0 for a call that is free, that no provider got, or that the provider rejected, and for a batch that couldn't be created</td>
+<td data-label="When it is missing">Null when the model has no price, and when the call was refused before the gateway held anything. Null when the bill is not known: <code>charge_<wbr>basis</code> says why, and what was charged. Null for <code>/v1/files</code> and <code>/v1/batches</code>, because the end of a batch has the cost, unless the batch couldn't be created</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>basis</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>, or <code>reserved_<wbr>nanos</code> when the event has a <code>grant</code>. With <code>no_<wbr>price</code> it is <code>cost_<wbr>nanos</code> if that isn't null. All amounts are null for a model without a price, which can still have a limit of tokens or requests</td>
+<td data-label="When it is missing">Missing when neither a price nor a limit covers the call, and when it was refused before the gateway held anything. Also missing for <code>/v1/files</code> and <code>/v1/batches</code>, although they can have <code>rates</code>. The end of a batch has it, and so does a batch that couldn't be created and costs nothing</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>items</code></td>
+<td data-label="Type">list of objects</td>
+<td data-label="What it means">The charge by kind. The sum is <code>cost_<wbr>nanos</code>. When that is 0, the list can be empty or have entries that cost 0</td>
+<td data-label="When it is missing">Missing when <code>cost_<wbr>nanos</code> is null, and when nothing was billed, such as for a call that the provider rejected</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>items[].<wbr>category</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>input</code>, <code>output</code>, <code>reasoning</code>, <code>cache_<wbr>read</code>, <code>cache_<wbr>write</code>, <code>input_<wbr>audio</code>, <code>input_<wbr>image</code>, <code>output_<wbr>audio</code>, <code>output_<wbr>image</code>, <code>rerank_<wbr>queries</code>, <code>batch_<wbr>records</code>, <code>harmful_<wbr>content_<wbr>units</code>, <code>private_<wbr>data_<wbr>units</code> or <code>connection_<wbr>ms</code></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>items[].<wbr>ttl</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">How long the cache keeps the tokens, such as <code>5m</code></td>
+<td data-label="When it is missing">Missing when the entry isn't for a cache write with a known time</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>items[].<wbr>long_<wbr>prompt</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when <code>unit_<wbr>nanos</code> is the higher price for a long prompt</td>
+<td data-label="When it is missing">Missing when it is the normal price</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>items[].<wbr>quantity</code></td>
+<td data-label="Type">integer, in units of the category</td>
+<td data-label="What it means">How many tokens, queries, records, text units or milliseconds</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>items[].<wbr>unit_<wbr>nanos</code></td>
+<td data-label="Type">integer, nano-USD</td>
+<td data-label="What it means">The price of one</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>items[].<wbr>cost_<wbr>nanos</code></td>
+<td data-label="Type">integer, nano-USD</td>
+<td data-label="What it means"><code>quantity</code> times <code>unit_<wbr>nanos</code></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>charge_<wbr>items[].<wbr>pricing_<wbr>version</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The same as <code>rates.<wbr>version</code></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates</code></td>
+<td data-label="Type">object or null</td>
+<td data-label="What it means">The prices of the model at the time of the call</td>
+<td data-label="When it is missing">Null when there is no price, or the call was refused before the gateway chose one</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>input</code>, <code>rates.<wbr>output</code>, <code>rates.<wbr>reasoning</code>, <code>rates.<wbr>cache_<wbr>read</code>, <code>rates.<wbr>cache_<wbr>write</code></td>
+<td data-label="Type">integer, nano-USD per token</td>
+<td data-label="What it means">The price of each kind of token</td>
+<td data-label="When it is missing">Never, inside <code>rates</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>cache_<wbr>write_<wbr>by_<wbr>ttl</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">Prices for cache writes by how long the cache keeps them</td>
+<td data-label="When it is missing">Missing when the price list has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>cache_<wbr>write_<wbr>by_<wbr>ttl.*</code></td>
+<td data-label="Type">integer, nano-USD per token</td>
+<td data-label="What it means">The price for one time</td>
+<td data-label="When it is missing">Missing for a time without a price of its own</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>input_<wbr>audio</code>, <code>rates.<wbr>input_<wbr>image</code>, <code>rates.<wbr>output_<wbr>audio</code>, <code>rates.<wbr>output_<wbr>image</code></td>
+<td data-label="Type">integer, nano-USD per token</td>
+<td data-label="What it means">Prices for audio and images</td>
+<td data-label="When it is missing">Missing when the price list has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>rerank_<wbr>queries</code>, <code>rates.<wbr>batch_<wbr>records</code></td>
+<td data-label="Type">integer, nano-USD each</td>
+<td data-label="What it means">The price of a query or a record</td>
+<td data-label="When it is missing">Missing when the price list has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>harmful_<wbr>content_<wbr>units</code>, <code>rates.<wbr>private_<wbr>data_<wbr>units</code></td>
+<td data-label="Type">integer, nano-USD each</td>
+<td data-label="What it means">The price of a text unit in AWS's own check</td>
+<td data-label="When it is missing">Missing when the price list has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>connection_<wbr>ms</code></td>
+<td data-label="Type">integer, nano-USD per millisecond</td>
+<td data-label="What it means">The price of a Realtime connection</td>
+<td data-label="When it is missing">Missing when the price list has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>long_<wbr>prompt</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">The second set of prices, for a long prompt. The entries of <code>charge_<wbr>items</code> say which set applied</td>
+<td data-label="When it is missing">Missing when the model has one set</td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>long_<wbr>prompt.<wbr>above</code></td>
+<td data-label="Type">integer, tokens</td>
+<td data-label="What it means">The last number of input tokens at the normal price. Cache reads and writes count</td>
+<td data-label="When it is missing">Never, inside <code>rates.<wbr>long_<wbr>prompt</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>long_<wbr>prompt.*</code></td>
+<td data-label="Type">integer, nano-USD per token, or object</td>
+<td data-label="What it means">The same names as in <code>rates</code>, with the higher prices</td>
+<td data-label="When it is missing">As in <code>rates</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>digest</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">A checksum of the prices. The same prices have the same one</td>
+<td data-label="When it is missing">Never, inside <code>rates</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>rates.<wbr>version</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The label of the price list</td>
+<td data-label="When it is missing">Never, inside <code>rates</code>. The same as <code>rates.<wbr>digest</code> when the list has no label</td>
+</tr>
+<tr>
+<td data-label="Field"><code>estimated_<wbr>nanos</code></td>
+<td data-label="Type">integer or null, nano-USD</td>
+<td data-label="What it means">What the gateway expected the call to cost</td>
+<td data-label="When it is missing">Null when there is no price, when the call was refused before, and at the end of a batch. The event of the batch's creation has it</td>
+</tr>
+<tr>
+<td data-label="Field"><code>reserved_<wbr>nanos</code></td>
+<td data-label="Type">integer or null, nano-USD</td>
+<td data-label="What it means">The money that the gateway held for the call before it began. 0 when the model has the setting <code>zero_<wbr>estimate</code>, which holds nothing in advance</td>
+<td data-label="When it is missing">Null when <code>estimated_<wbr>nanos</code> is, and when no budget covers the call</td>
+</tr>
+<tr>
+<td data-label="Field"><code>grant</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">The part of a grant that paid for the call. A grant is budget that a gateway took in advance</td>
+<td data-label="When it is missing">Missing when none did</td>
+</tr>
+<tr>
+<td data-label="Field"><code>grant.<wbr>key</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the grant</td>
+<td data-label="When it is missing">Never, inside <code>grant</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>grant.<wbr>slot</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">Which part of it, counted from 0</td>
+<td data-label="When it is missing">Never, inside <code>grant</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>receipt_<wbr>deferred</code>, <code>result.<wbr>receipt_<wbr>deferred</code></td>
+<td data-label="Type">boolean, only <code>true</code></td>
+<td data-label="What it means">The account was charged, and its receipt comes later. This isn't an error</td>
+<td data-label="When it is missing">Missing when the receipt was there at once. The run of a background response has only <code>receipt_<wbr>deferred</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>settlement_<wbr>failed</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when the gateway could not correct the budget at the end of the call. The budget may still have the amount that was held. It doesn't say whether the caller got the answer: <code>result.<wbr>error</code> does. After a failed disk, the next start of a gateway without DynamoDB can charge <code>estimated_<wbr>nanos</code> instead of <code>cost_<wbr>nanos</code></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications</code></td>
+<td data-label="Type">list of objects</td>
+<td data-label="What it means">The budget warnings that this call set off, with <a href="#a-budget-warning">the fields of a warning</a></td>
+<td data-label="When it is missing">Missing when there were none</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-the-provider-reported">What the provider reported</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage</code></td>
+<td data-label="Type">object, or the string <code>[REDACTED]</code></td>
+<td data-label="What it means">The usage as the provider sent it, to check our count. <code>[REDACTED]</code> when the list of hidden fields names it</td>
+<td data-label="When it is missing">Missing when the provider sent no usage, when the model has a Bedrock policy (see <code>guardrails</code>), and for calls about files and batches. The usage of a batch is in <code>result.<wbr>usage</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>backend</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The kind of provider API</td>
+<td data-label="When it is missing">Never, inside <code>provider_<wbr>usage</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>api</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The path or the operation at the provider, such as <code>Converse</code></td>
+<td data-label="When it is missing">Never, inside <code>provider_<wbr>usage</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>streaming</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">Whether the provider sent the answer as a stream</td>
+<td data-label="When it is missing">Never, inside <code>provider_<wbr>usage</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>snapshots</code></td>
+<td data-label="Type">list of objects</td>
+<td data-label="What it means">Each report of usage. A stream can have several</td>
+<td data-label="When it is missing">Never, inside <code>provider_<wbr>usage</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>snapshots[].<wbr>source</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The field of the answer that the report comes from</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>snapshots[].<wbr>usage</code></td>
+<td data-label="Type">object, or the string <code>[REDACTED]</code></td>
+<td data-label="What it means">The report itself</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>snapshots[].<wbr>usage.*</code></td>
+<td data-label="Type">any type</td>
+<td data-label="What it means">The names and values of the provider. This page doesn't describe them, and they can change on any day</td>
+<td data-label="When it is missing">It depends on the provider</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>filtered</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when Oxifrost left something out that isn't a count</td>
+<td data-label="When it is missing">Never, inside <code>provider_<wbr>usage</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>usage.<wbr>truncated</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when there were too many reports, or they were too large, and some are left out</td>
+<td data-label="When it is missing">Never, inside <code>provider_<wbr>usage</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>unknown_<wbr>usage</code></td>
+<td data-label="Type">object, or the string <code>[REDACTED]</code></td>
+<td data-label="What it means">Numbers in the provider's usage that Oxifrost doesn't know and doesn't charge</td>
+<td data-label="When it is missing">Missing when there are none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>unknown_<wbr>usage.*</code></td>
+<td data-label="Type">number, or the string <code>[REDACTED]</code></td>
+<td data-label="What it means">One such number, under the provider's name for it</td>
+<td data-label="When it is missing">It depends on the provider</td>
+</tr>
+</tbody>
+</table>
+<h3 id="guardrails">Guardrails</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>guardrails_<wbr>due</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">The guardrails that check this call. For each of them <a href="#the-result-of-a-guardrail">a result</a> comes as an event of its own</td>
+<td data-label="When it is missing">Missing when no guardrail checks the call, or the call went to no provider</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>guardrail</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The guardrail that made this call. The call goes to its classifier, and has a cost of its own</td>
+<td data-label="When it is missing">Missing when no guardrail made the call</td>
+</tr>
+<tr>
+<td data-label="Field"><code>guardrails</code>, <code>result.<wbr>guardrails</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">What a Bedrock policy for the whole model did. This is the older kind</td>
+<td data-label="When it is missing">Missing when the model has no such policy, and for a classifier's call. The run of a background response has only <code>guardrails</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>guardrails.<wbr>mode</code>, <code>result.<wbr>guardrails.<wbr>mode</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>monitor</code> or <code>enforce</code></td>
+<td data-label="When it is missing">Never, inside <code>guardrails</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>guardrails.<wbr>input</code>, <code>result.<wbr>guardrails.<wbr>input</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">What the policy said about the request: <code>allowed</code>, <code>intervened</code>, <code>unavailable</code>, <code>unsupported</code> or <code>not_<wbr>run</code></td>
+<td data-label="When it is missing">Never, inside <code>guardrails</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>guardrails.<wbr>output</code>, <code>result.<wbr>guardrails.<wbr>output</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The same for the answer</td>
+<td data-label="When it is missing">Never, inside <code>guardrails</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-text-of-the-call">The text of the call</h3>
+<p>An event has no text unless you switch it on with <code>OXIFROST_<wbr>AUDIT_<wbr>BODY_<wbr>BYTES</code>. All fields of this part are missing without that setting. They are also missing for a person with a guardrail, for a classifier's call and for a model with a Bedrock policy. For the end of a batch and for a Realtime session that began, <code>request</code> and <code>response</code> are there and always empty.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>request</code>, <code>response</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The beginning of the request and of the answer, up to the size that you set. A stream is there as the caller got it, with its <code>data:</code> lines. An answer that the gateway withheld is there too</td>
+<td data-label="When it is missing">Missing when the text is off for the call. Empty when there was none, for a Realtime session that began, and when it was left out</td>
+</tr>
+<tr>
+<td data-label="Field"><code>request_<wbr>truncated</code>, <code>response_<wbr>truncated</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when the text was cut, even to nothing, as for a Realtime session. <code>request_<wbr>bytes</code> and <code>response_<wbr>bytes</code> have the full size</td>
+<td data-label="When it is missing">Missing when <code>request</code> and <code>response</code> are</td>
+</tr>
+<tr>
+<td data-label="Field"><code>request_<wbr>omitted</code>, <code>response_<wbr>omitted</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when the text was left out, because the gateway could not hide the fields that you listed</td>
+<td data-label="When it is missing">Missing without a list of hidden fields</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>response</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The provider's own text when the caller got the words of the gateway instead: after a 429, 503 or 529 of the provider, or a limit that it reported inside a stream. Up to 64 KiB, and at most the size that you set</td>
+<td data-label="When it is missing">Missing when the text is off, and for any other answer. The text of another error is in <code>response</code> if the caller got it</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>response_<wbr>truncated</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when that text was cut</td>
+<td data-label="When it is missing">Missing when <code>provider_<wbr>response</code> is</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>response_<wbr>omitted</code></td>
+<td data-label="Type">boolean, only <code>true</code></td>
+<td data-label="What it means">That text was left out, because there is a list of hidden fields</td>
+<td data-label="When it is missing">Missing when it wasn't left out</td>
+</tr>
+</tbody>
+</table>
+<h3 id="realtime-sessions-batches-and-background-responses">Realtime sessions, batches and background responses</h3>
+<p>A Realtime session is one call with one event at its end. Creating a batch gives one event, and its end gives another one with the usage and the cost. It is the same with a background response. Each request for the state of either is a call of its own. A batch of <code>/bedrock/v1/batches</code> has only the first event: its records are charged when it is created.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>target.<wbr>realtime</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">How a Realtime session went</td>
+<td data-label="When it is missing">Missing for other calls, and when the session was refused or never got a connection</td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>realtime.<wbr>outcome</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Why it ended: <code>client_<wbr>close</code>, <code>provider_<wbr>close</code>, <code>provider_<wbr>error</code>, <code>invalid_<wbr>frame</code>, <code>invalid_<wbr>event</code>, <code>token_<wbr>limit</code>, <code>turn_<wbr>limit</code>, <code>deadline</code>, <code>revoked</code>, <code>disconnect</code>, <code>missing_<wbr>usage</code> or <code>transport_<wbr>error</code></td>
+<td data-label="When it is missing">Never, inside <code>target.<wbr>realtime</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>realtime.<wbr>connection_<wbr>ms</code></td>
+<td data-label="Type">integer, milliseconds</td>
+<td data-label="What it means">How long the connection to the provider was open</td>
+<td data-label="When it is missing">Never, inside <code>target.<wbr>realtime</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>realtime.<wbr>session_<wbr>started</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">Whether the provider started the session</td>
+<td data-label="When it is missing">Never, inside <code>target.<wbr>realtime</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>realtime.<wbr>responses</code>, <code>target.<wbr>realtime.<wbr>cancelled</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">How many responses there were, and how many of them were cancelled</td>
+<td data-label="When it is missing">Never, inside <code>target.<wbr>realtime</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>realtime.<wbr>input_<wbr>audio_<wbr>bytes</code>, <code>target.<wbr>realtime.<wbr>output_<wbr>audio_<wbr>bytes</code></td>
+<td data-label="Type">integer, bytes</td>
+<td data-label="What it means">The size of the audio in each direction</td>
+<td data-label="When it is missing">Never, inside <code>target.<wbr>realtime</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>realtime.<wbr>token_<wbr>usage_<wbr>complete</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">False when a response came without usage, or was still running at the end</td>
+<td data-label="When it is missing">Never, inside <code>target.<wbr>realtime</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>background</code></td>
+<td data-label="Type">boolean, only <code>true</code></td>
+<td data-label="What it means">This is the run of a background response</td>
+<td data-label="When it is missing">Missing for other calls</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>batch_<wbr>id</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The ID of the batch that ended</td>
+<td data-label="When it is missing">Missing when this isn't the end of a batch</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>batch_<wbr>status</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>completed</code>, <code>failed</code>, <code>cancelled</code> or <code>expired</code></td>
+<td data-label="When it is missing">Missing when this isn't the end of a batch</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>usage</code></td>
+<td data-label="Type">object or null</td>
+<td data-label="What it means">The tokens of all answers of the batch, in the form of the OpenAI API. An answer without a count adds 0, so 0 can also mean that the provider reported none</td>
+<td data-label="When it is missing">Null when the batch has no results, for example because it failed before the first one. Missing when this isn't the end of a batch</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>usage.*</code></td>
+<td data-label="Type">any type</td>
+<td data-label="What it means">The names and values of the OpenAI API</td>
+<td data-label="When it is missing">It depends on the API</td>
+</tr>
+</tbody>
+</table>
+<h2 id="a-call-without-an-outcome">A call without an outcome</h2>
+<p>The gateway saves a note before it sends a call to the provider, and replaces it at the end with the event of the call. If the gateway stops in between, the note stays. After one hour it comes to you as an event with <code>event_<wbr>type</code> <code>outcome_<wbr>unknown</code>.</p>
+<p>It means that a call may have happened, with an unknown cost. The provider may have answered it, or never seen it. A call that takes longer than one hour also gives this event, and its own event follows. These events exist only with the outbox. Without it no event tells you about a call that was running when the gateway stopped, although its account can be charged the estimate.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>event_<wbr>type</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>outcome_<wbr>unknown</code></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>exchange_<wbr>id</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The <code>event_<wbr>id</code> that the event of the call has, if it comes</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>endpoint</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The path that was called, as in the event of a call</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means"><a href="#identity">Who called</a></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>billing_<wbr>account</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The account that pays</td>
+<td data-label="When it is missing">Null when the caller has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>account</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The provider account that the call was for</td>
+<td data-label="When it is missing">Null when the model has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">What is known about the call</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>model</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The model alias that the caller asked for</td>
+<td data-label="When it is missing">Null when the request names no model</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>status</code></td>
+<td data-label="Type">null</td>
+<td data-label="What it means">There is no status. It is always null</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>guardrails_<wbr>due</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">The guardrails that were to check the call</td>
+<td data-label="When it is missing">Missing when there were none</td>
+</tr>
+</tbody>
+</table>
+<h2 id="a-budget-warning">A budget warning</h2>
+<p>An account or a group can have marks, such as 80% of its budget for the month. Its administrator sets them as <code>notify_<wbr>percent</code>. This event comes when the spending passes a mark. One call can pass several marks, and then the event has several warnings.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>event_<wbr>type</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>budget_<wbr>threshold</code></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications</code></td>
+<td data-label="Type">list of objects</td>
+<td data-label="What it means">The warnings, at least one</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>notification_<wbr>id</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the warning. <a href="#events-that-belong-together">Count each one once</a></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>type</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Always <code>budget_<wbr>threshold</code></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>scope</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Whose budget it is: <code>account</code> or <code>group</code></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>id</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The ID of that account or group</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>window</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>daily</code> or <code>monthly</code></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>percent</code></td>
+<td data-label="Type">integer, percent</td>
+<td data-label="What it means">The mark that was passed</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>limit_<wbr>nanos</code></td>
+<td data-label="Type">integer, nano-USD</td>
+<td data-label="What it means">The budget for that day or month</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>used_<wbr>nanos</code></td>
+<td data-label="Type">integer, nano-USD</td>
+<td data-label="What it means">What was used right after the mark was passed. It includes money that is only held for running calls</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>stage</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>reservation</code> when the mark was passed as a call began, <code>settlement</code> when it was passed as a call ended</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+</tbody>
+</table>
+<p>Spending can fall below a mark again, because a call can cost less than the gateway held for it. When it passes the mark once more, there is a new warning.</p>
+<h2 id="the-result-of-a-guardrail">The result of a guardrail</h2>
+<p>A guardrail lets a classifier look for private data, harmful content or company topics in what a person sends. The classifier is a model or AWS's own check. It gives one event for each call that it checks. No field has the text of the person.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>event_<wbr>type</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>guardrail_<wbr>result</code></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>exchange_<wbr>id</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The <code>event_<wbr>id</code> of the call that was checked</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>classifier_<wbr>exchange_<wbr>ids</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">The <code>event_<wbr>id</code> of each call to the classifier, with its cost. A long text takes several calls, and they are in the order of the text</td>
+<td data-label="When it is missing">Missing when the classifier wasn't called</td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means"><a href="#identity">Who made the call that was checked</a></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>model</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The model alias of the call that was checked</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>billing_<wbr>account</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The account that pays for the call that was checked</td>
+<td data-label="When it is missing">Missing when the caller has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>account</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The provider account of the call that was checked</td>
+<td data-label="When it is missing">Missing when its model has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>guardrail</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the guardrail</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>classifier</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The model alias of the classifier</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>prompt</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>own</code> when the guardrail has a prompt of its own, or <code>default</code></td>
+<td data-label="When it is missing">Missing for AWS's own check, which reads no prompt</td>
+</tr>
+<tr>
+<td data-label="Field"><code>prompt_<wbr>hash</code></td>
+<td data-label="Type">string, 16 characters</td>
+<td data-label="What it means">Which version of the prompt it was. Compare only scores with the same <code>classifier</code> and the same <code>prompt_<wbr>hash</code></td>
+<td data-label="When it is missing">Missing when <code>prompt</code> is</td>
+</tr>
+<tr>
+<td data-label="Field"><code>outcome</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>checked</code>, <code>partly_<wbr>checked</code> when a part was left out, or <code>not_<wbr>checked</code></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>scores</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">What the classifier found. Empty when it found nothing</td>
+<td data-label="When it is missing">Missing when <code>outcome</code> is <code>not_<wbr>checked</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>scores.*</code></td>
+<td data-label="Type">number, 0.2 to 1</td>
+<td data-label="What it means">How sure the classifier is about one label, in steps of 0.2</td>
+<td data-label="When it is missing">Missing for a label that it didn't find</td>
+</tr>
+<tr>
+<td data-label="Field"><code>reason</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Why something wasn't checked: <code>busy</code>, <code>invalid_<wbr>answer</code>, <code>no_<wbr>budget</code>, <code>refused</code>, <code>too_<wbr>long</code>, <code>too_<wbr>many_<wbr>matches</code>, <code>unavailable</code>, <code>unreadable</code> or <code>unsupported_<wbr>api</code>. <a href="#why-something-wasnt-checked">What each one means</a></td>
+<td data-label="When it is missing">Missing when everything was checked</td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-something-wasnt-checked">Why something wasn't checked</h3>
+<p>If several reasons apply, the event has only one of them.</p>
+<ul>
+<li><code>busy</code>: too many checks ran at the same time. The classifier wasn't called.</li>
+<li><code>invalid_<wbr>answer</code>: the answer of the classifier wasn't usable. It had the wrong form or a label that wasn't requested, or it was cut off or too large.</li>
+<li><code>no_<wbr>budget</code>: the account of the guardrail is empty, at its limits or suspended.</li>
+<li><code>refused</code>: the classifier or its provider declined to read the text.</li>
+<li><code>too_<wbr>long</code>: with <code>partly_<wbr>checked</code> there was more text than 20 calls to the classifier can take, by default about 2 million characters. Only its end was checked. With <code>not_<wbr>checked</code> the request had tens of thousands of small JSON values, and the classifier wasn't called.</li>
+<li><code>too_<wbr>many_<wbr>matches</code>: AWS's own check found more private data than it lists for one call. The scores for private data come only from the matches on its list.</li>
+<li><code>unavailable</code>: the classifier failed, was overloaded or took too long.</li>
+<li><code>unreadable</code>: the request had a part that can't be read, such as an image.</li>
+<li><code>unsupported_<wbr>api</code>: guardrails don't check Realtime, batches, images, audio, embeddings, reranking, moderations or Triton.</li>
+</ul>
+<h2 id="identity">Identity</h2>
+<p><code>identity</code> is the same object in each kind of event that has it.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>identity.<wbr>iss</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Who issued the token of the caller. <code>legacy</code> with the one shared key of a gateway</td>
+<td data-label="When it is missing">Never, inside <code>identity</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity.<wbr>sub</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The person or service that called. <code>gateway</code> with the shared key. The same <code>sub</code> from two issuers can be two people</td>
+<td data-label="When it is missing">Never, inside <code>identity</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity.<wbr>jti</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The ID of the token</td>
+<td data-label="When it is missing">Null when the token has none, and with the shared key</td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity.<wbr>act</code></td>
+<td data-label="Type">object or null</td>
+<td data-label="What it means">Who acts for the person, such as an agent. In the call to a classifier it is the guardrail</td>
+<td data-label="When it is missing">Null when the caller acts alone</td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity.<wbr>act.<wbr>sub</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the one that acts</td>
+<td data-label="When it is missing">Never, inside <code>identity.<wbr>act</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity.<wbr>act.<wbr>iss</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">Who issued that name</td>
+<td data-label="When it is missing">Null when the token doesn't say</td>
+</tr>
+</tbody>
+</table>
+<h2 id="events-that-belong-together">Events that belong together</h2>
+<p><strong>One call.</strong> The <code>event_<wbr>id</code> of a call is also in the other events about it, as <code>exchange_<wbr>id</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>What it has</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Event">The call</td>
+<td data-label="What it has"><code>event_<wbr>id</code></td>
+</tr>
+<tr>
+<td data-label="Event">A call without an outcome</td>
+<td data-label="What it has"><code>exchange_<wbr>id</code> is the <code>event_<wbr>id</code> of the call. Its own <code>event_<wbr>id</code> is the same with <code>-pending</code> at the end</td>
+</tr>
+<tr>
+<td data-label="Event">The result of a guardrail</td>
+<td data-label="What it has"><code>exchange_<wbr>id</code> is the <code>event_<wbr>id</code> of the call. <code>classifier_<wbr>exchange_<wbr>ids</code> has the <code>event_<wbr>id</code> of each call to the classifier</td>
+</tr>
+</tbody>
+</table>
+<p>If a call without an outcome gets its own event later, use that one, because it has the cost. If a name in <code>guardrails_<wbr>due</code> never gets a result, the check was lost, for example because the gateway stopped.</p>
+<p>The two events of a batch or a background response have different IDs. <code>result.<wbr>batch_<wbr>id</code> names the batch in the second one.</p>
+<p><strong>One budget warning.</strong> The same warning comes twice: in an event of its own, and in <code>budget_<wbr>notifications</code> of the call that passed the mark. The two events have different IDs, so <code>event_<wbr>id</code> doesn't show it. <code>notification_<wbr>id</code> is the same in both. Keep the ones that you have seen, and count each one once. The event of its own always comes, unless the disk of a gateway without DynamoDB fails. The event of the call can lack the warning, for example when the gateway stopped before the call ended.</p>
+<h2 id="when-the-format-changes">When the format changes</h2>
+<table>
+<thead>
+<tr>
+<th>What changes</th>
+<th><code>format</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="What changes">A new field, a new kind of event, or a new value in a field with fixed values such as <code>reason</code></td>
+<td data-label="format">Stays the same</td>
+</tr>
+<tr>
+<td data-label="What changes">A field is removed or renamed, or gets another meaning, type or unit</td>
+<td data-label="format">Goes up by one</td>
+</tr>
+</tbody>
+</table>
+<p>The release notes of the gateway name every change of both kinds.</p>
+<p>So a converter has to do two things:</p>
+<ul>
+<li><strong>Ignore what it doesn't know.</strong> An unknown field, an unknown <code>event_<wbr>type</code> or an unknown value is not an error.</li>
+<li><strong>Stop at a <code>format</code> that it doesn't know.</strong> A field may mean something else there, and the converter would save something wrong. Keep the event as it came, answer 2xx, and convert it when the converter knows the new format.</li>
+</ul>
+<h2 id="what-a-receiver-does">What a receiver does</h2>
+<ol>
+<li><strong>Save the event first, then answer 2xx.</strong> Oxifrost forgets an event when it gets a 2xx. An event that you lose after that is gone.</li>
+<li><strong>Drop an <code>event_<wbr>id</code> that you already have,</strong> and answer 2xx again. The same event can come more than once, for example when your answer got lost.</li>
+<li><strong>Expect events in any order.</strong> The result of a guardrail can come before the call that it is about, and an event that had to wait comes after newer ones. <code>timestamp</code> has the time.</li>
+<li><strong>Answer within four seconds.</strong> Convert and index the event after the answer.</li>
+</ol>
+<p>What happens after each answer depends on how the gateway sends events. It concerns only the receiver that gave the answer:</p>
+<table>
+<thead>
+<tr>
+<th>Your answer</th>
+<th>With an SQS queue, as on AWS</th>
+<th>Without a queue</th>
+<th>A budget warning without a queue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Your answer">2xx</td>
+<td data-label="With an SQS queue, as on AWS">Done</td>
+<td data-label="Without a queue">Done</td>
+<td data-label="A budget warning without a queue">Done</td>
+</tr>
+<tr>
+<td data-label="Your answer">400, 413 or 422</td>
+<td data-label="With an SQS queue, as on AWS">You can't take this event. It goes to your dead letters at once, and the others go on</td>
+<td data-label="Without a queue"><strong>The event is lost</strong></td>
+<td data-label="A budget warning without a queue">The event comes again</td>
+</tr>
+<tr>
+<td data-label="Your answer">Any other 4xx, except 429</td>
+<td data-label="With an SQS queue, as on AWS"><a href="#when-you-are-down">You may be down</a>. The event waits and comes again</td>
+<td data-label="Without a queue"><strong>The event is lost</strong></td>
+<td data-label="A budget warning without a queue">The event comes again</td>
+</tr>
+<tr>
+<td data-label="Your answer">429, 5xx, a redirect, no connection, or no answer in time</td>
+<td data-label="With an SQS queue, as on AWS"><a href="#when-you-are-down">You may be down</a>. The event waits and comes again</td>
+<td data-label="Without a queue">Two more tries, after 0.1 and 0.5 seconds. <strong>Then the event is lost</strong></td>
+<td data-label="A budget warning without a queue">The event comes again</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>With a queue, a budget warning is like any other event. Without one it comes again after 30 seconds, then after longer waits of up to 16 minutes, until you answer 2xx. It then has the header <code>Idempotency-Key</code> with its <code>event_<wbr>id</code>, and you have five seconds to answer.</li>
+<li>Oxifrost follows no redirects.</li>
+<li>An event has at most 1 MiB with a queue, and at most 384 KiB with the outbox. The gateway shortens the text of the call to fit, and then <code>request_<wbr>truncated</code> or <code>response_<wbr>truncated</code> is true. Without a queue, only the size of the text that you set limits it.</li>
+</ul>
+<h3 id="when-you-are-down">When you are down</h3>
+<p>With a queue, your events wait while you are down, and all of them come when you are back. The gateway tries with single events until you take one. After your first 2xx everything that waited comes, soon up to 20 events at the same time from each gateway. Other receivers aren't affected.</p>
+<p><strong>If you are only too slow, answer 429 or 503.</strong> Each such answer makes the gateway send fewer events at the same time, and each 2xx lets it send more. The event comes again, each time after a longer pause. None is lost as long as you take events faster than new ones come.</p>
+<p><strong>So answer 400, 413 or 422 only when you can never take the event,</strong> and never because your own database is gone. Those events don't come again by themselves. The operator of the gateway has to look at the dead letters and send them again.</p>
+<p><strong>An event that always fails goes to your dead letters,</strong> even when you answer it with 429 or 503, or not in time. The gateway sees that you take the others and not this one. If you often fail with the others too, the event gets more tries, and while you take none its tries don't count. In the last four hours before the queue deletes it, one more failure is enough if you took another event while this one waited. So good events can go there too when you are too slow for almost seven days.</p>
+<h3 id="how-long-an-event-waits">How long an event waits</h3>
+<table>
+<thead>
+<tr>
+<th>Where it waits</th>
+<th>How long, with the AWS template</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Where it waits">In your queue, because you are down</td>
+<td data-label="How long, with the AWS template"><strong>Seven days. Then SQS deletes it for good</strong></td>
+</tr>
+<tr>
+<td data-label="Where it waits">In your dead letters, because you can't take it or were too slow for almost seven days</td>
+<td data-label="How long, with the AWS template">14 days. Then SQS deletes it for good</td>
+</tr>
+<tr>
+<td data-label="Where it waits">In the outbox, because your queue can't be reached</td>
+<td data-label="How long, with the AWS template">As long as it takes. If you are no longer on the list of receivers, one hour</td>
+</tr>
+<tr>
+<td data-label="Where it waits">In the memory of the gateway, without a queue</td>
+<td data-label="How long, with the AWS template">Until its three tries are over, and at most until the gateway stops. When no place is free, it is dropped at once</td>
+</tr>
+<tr>
+<td data-label="Where it waits">A budget warning, without a queue</td>
+<td data-label="How long, with the AWS template">Until you answer 2xx. If you are no longer on the list of receivers, one hour at most</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-samples">The samples</h2>
+<p>The samples in <a href="#audit-events">the first table</a> are events of the real gateway, so you can test a converter without one:</p>
+<pre><code class="language-sh">curl -O https://oxifrost.com/audit-events/call-worked.json
+curl -X POST http://127.0.0.1:9000/audit \
+  -H &quot;Authorization: Bearer $KEY&quot; -H &quot;Content-Type: application/json&quot; \
+  --data-binary @call-worked.json
+</code></pre>
+<p>The people, keys and accounts in them are made up, and the provider is a stand-in. IDs, times and durations are replaced by fixed ones. The same ID has the same replacement in every sample, so the samples belong together: <code>guardrail-result.<wbr>json</code> is about the call in <code>call-worked.<wbr>json</code>, and the warning in <code>budget-warning.<wbr>json</code> is also in that call.</p>
+<p>A test makes them again for each change of the gateway. It fails when an event has other fields or types than its sample. It also fails when this page leaves out a field of a sample, gives it another type, or says &quot;never missing&quot; about one that is missing.</p>
+</article>
+</main>
+<footer><div class="wrap"><a class="brand" href="/"><img src="/assets/oxifrost.webp" width="32" height="32" alt="">Oxifrost</a><a href="/assets/oxifrost.png" download="oxifrost.png">Download logo</a><a href="/audit-events/">Audit events</a><a href="https://github.com/oxifrost">GitHub ↗</a></div></footer>
+</body>
+</html>

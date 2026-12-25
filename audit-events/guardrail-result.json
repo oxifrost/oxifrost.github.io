@@ -1,0 +1,26 @@
+{
+  "billing_account": "personal#hQqYWfVwI4ZG-x9rgUHTIeW1jBkusd-7G6f9sqLaaiw",
+  "classifier": "checker",
+  "classifier_exchange_ids": [
+    "00000000-0000-4000-8000-000000000008"
+  ],
+  "event_id": "00000000-0000-4000-8000-000000000009",
+  "event_type": "guardrail_result",
+  "exchange_id": "00000000-0000-4000-8000-000000000002",
+  "format": 1,
+  "guardrail": "company",
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000003",
+    "sub": "ann"
+  },
+  "model": "chat",
+  "outcome": "checked",
+  "prompt": "default",
+  "prompt_hash": "546d9ac0a7920865",
+  "scores": {
+    "email": 0.8
+  },
+  "timestamp": 1798020000
+}

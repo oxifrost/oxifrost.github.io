@@ -1,0 +1,20 @@
+{
+  "billing_account": "personal#sagD-BBouAJn33mFbr3BT1_DzUBAXDffXZBwJEf5ph0",
+  "endpoint": "/v1/chat/completions",
+  "event_id": "00000000-0000-4000-8000-000000000010-pending",
+  "event_type": "outcome_unknown",
+  "exchange_id": "00000000-0000-4000-8000-000000000010",
+  "format": 1,
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000011",
+    "sub": "cleo"
+  },
+  "provider_account": null,
+  "result": {
+    "model": "chat",
+    "status": null
+  },
+  "timestamp": 1798020000
+}

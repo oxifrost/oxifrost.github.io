@@ -1,0 +1,19 @@
+{
+  "budget_notifications": [
+    {
+      "id": "research",
+      "limit_nanos": 10000000,
+      "notification_id": "budget#0000000000000000000000000000000000000000001",
+      "percent": 30,
+      "scope": "group",
+      "stage": "settlement",
+      "type": "budget_threshold",
+      "used_nanos": 3300000,
+      "window": "monthly"
+    }
+  ],
+  "event_id": "notice#0000000000000000000000000000000000000000012",
+  "event_type": "budget_threshold",
+  "format": 1,
+  "timestamp": 1798020000
+}

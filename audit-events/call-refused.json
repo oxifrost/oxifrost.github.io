@@ -1,0 +1,35 @@
+{
+  "cost_nanos": null,
+  "endpoint": "/v1/chat/completions",
+  "estimated_nanos": null,
+  "event_id": "00000000-0000-4000-8000-000000000004",
+  "format": 1,
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000005",
+    "sub": "bob"
+  },
+  "provider_request_id": null,
+  "rates": null,
+  "request": "{\"model\":\"closed\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}",
+  "request_bytes": 80,
+  "request_truncated": false,
+  "reserved": null,
+  "reserved_nanos": null,
+  "response": "{\"error\":{\"code\":403,\"message\":\"Model or endpoint not permitted\",\"type\":\"invalid_request_error\"}}",
+  "response_bytes": 97,
+  "response_truncated": false,
+  "result": {
+    "elapsed_ms": 20,
+    "error": null,
+    "model": "closed",
+    "status": 403
+  },
+  "settlement_failed": false,
+  "stream_error": false,
+  "target": null,
+  "timestamp": 1798020000,
+  "tokens": null,
+  "usage": null
+}

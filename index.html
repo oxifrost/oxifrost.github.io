@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" href="assets/oxifrost.png">
   <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/bridge.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body id="top">
 <a class="skip" href="#content">Skip to content</a>
@@ -27,7 +27,7 @@
 <header>
   <div class="wrap bar">
     <a class="brand" href="#top"><img src="assets/oxifrost.webp" alt="" width="44" height="44">Oxifrost</a>
-    <nav aria-label="Main"><a href="#gateway">Gateway</a><a href="#libraries">Libraries</a></nav>
+    <nav aria-label="Main"><a href="#gateway">Gateway</a><a href="#libraries">Libraries</a><a href="audit-events/">Audit events</a></nav>
     <a class="git" href="https://github.com/oxifrost"><svg aria-hidden="true"><use href="#github"/></svg>GitHub<svg aria-hidden="true"><use href="#out"/></svg></a>
   </div>
 </header>
@@ -70,6 +70,13 @@
         <p>Set budgets for people, projects and shared services. See how their usage adds up across providers.</p>
       </article>
     </div>
+    <div class="audit">
+      <div>
+        <h3>Bring your own audit system</h3>
+        <p>For every call, the gateway sends an audit event to the systems you choose. It says who made the call, which model answered, how many tokens it took and what it cost.</p>
+      </div>
+      <a class="more" href="audit-events/">Event format and samples <svg aria-hidden="true"><use href="#right"/></svg></a>
+    </div>
   </section>
   <section class="wrap block libraries" id="libraries">
     <div>
@@ -83,6 +90,6 @@
     </div>
   </section>
 </main>
-<footer><div class="wrap"><a class="brand" href="#top"><img src="assets/oxifrost.webp" width="32" height="32" alt="">Oxifrost</a><a href="assets/oxifrost.png" download="oxifrost.png">Download logo</a><a href="https://github.com/oxifrost">GitHub ↗</a></div></footer>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="assets/oxifrost.webp" width="32" height="32" alt="">Oxifrost</a><a href="assets/oxifrost.png" download="oxifrost.png">Download logo</a><a href="audit-events/">Audit events</a><a href="https://github.com/oxifrost">GitHub ↗</a></div></footer>
 </body>
 </html>

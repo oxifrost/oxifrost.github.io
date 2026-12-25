@@ -1,0 +1,52 @@
+{
+  "billing_account": "personal#eLxJdg5PDabIAudb8dK4-cmk1sGJ_BEJR4cBjLKx_rI",
+  "budget_path": [
+    "research"
+  ],
+  "charge_basis": "no_usage",
+  "cost_nanos": null,
+  "endpoint": "/v1/chat/completions",
+  "estimated_nanos": 846000,
+  "event_id": "00000000-0000-4000-8000-000000000006",
+  "format": 1,
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000007",
+    "sub": "bob"
+  },
+  "provider_request_id": "req_1",
+  "rates": {
+    "cache_read": 500,
+    "cache_write": 2000,
+    "digest": "rates#At0Aa8bhmc_l4jjxNABrRMNG0iq_4jtAxLzhUeoJ_6o",
+    "input": 2000,
+    "output": 8000,
+    "reasoning": 8000,
+    "version": "2026-12"
+  },
+  "request": "{\"model\":\"chat\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"Tell me a long story\"}]}",
+  "request_bytes": 92,
+  "request_truncated": false,
+  "reserved": 0,
+  "reserved_nanos": 846000,
+  "response": "data: {\"id\": \"c\", \"object\": \"chat.completion.chunk\", \"created\": 1, \"model\": \"m\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"Once\"}, \"finish_reason\": null}]}\n\n",
+  "response_bytes": 162,
+  "response_truncated": false,
+  "result": {
+    "elapsed_ms": 20,
+    "error": "ConnectionClosed",
+    "model": "chat",
+    "status": 200
+  },
+  "settlement_failed": false,
+  "stream_error": true,
+  "target": {
+    "backend": "native",
+    "model": "m",
+    "regions": []
+  },
+  "timestamp": 1798020000,
+  "tokens": null,
+  "usage": null
+}
