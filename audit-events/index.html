@@ -243,7 +243,7 @@
 <tr>
 <td data-label="Field"><code>result.<wbr>error</code></td>
 <td data-label="Type">string or null</td>
-<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. Two of them say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started</td>
+<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. When a stream breaks off, <code>ReadError</code> says that the provider ended it, and <code>ConnectionClosed</code> that the caller left. Two others say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started</td>
 <td data-label="When it is missing">Null when nothing broke the call. That includes a call that the gateway refused, such as with a 429 for a limit. Missing for a classifier's call and for the end of a batch</td>
 </tr>
 <tr>

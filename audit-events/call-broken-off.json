@@ -35,7 +35,7 @@
   "response_truncated": false,
   "result": {
     "elapsed_ms": 20,
-    "error": "ConnectionClosed",
+    "error": "ReadError",
     "model": "chat",
     "status": 200
   },
