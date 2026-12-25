@@ -61,6 +61,7 @@
     "jti": "00000000-0000-4000-8000-000000000003",
     "sub": "ann"
   },
+  "microsecond": 250000,
   "provider_request_id": "req_1",
   "provider_usage": {
     "api": "/v1/chat/completions",

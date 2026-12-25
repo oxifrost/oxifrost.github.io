@@ -11,6 +11,7 @@
     "jti": "00000000-0000-4000-8000-000000000011",
     "sub": "cleo"
   },
+  "microsecond": 250000,
   "provider_account": null,
   "result": {
     "model": "chat",

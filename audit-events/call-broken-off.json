@@ -15,6 +15,7 @@
     "jti": "00000000-0000-4000-8000-000000000007",
     "sub": "bob"
   },
+  "microsecond": 250000,
   "provider_request_id": "req_1",
   "rates": {
     "cache_read": 500,

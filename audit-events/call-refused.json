@@ -10,6 +10,7 @@
     "jti": "00000000-0000-4000-8000-000000000005",
     "sub": "bob"
   },
+  "microsecond": 250000,
   "provider_request_id": null,
   "rates": null,
   "request": "{\"model\":\"closed\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}",

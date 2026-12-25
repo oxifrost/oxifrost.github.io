@@ -123,6 +123,12 @@
 <td data-label="What it means">When the gateway made the event. For a call that is its end, and for a call without an outcome its beginning</td>
 <td data-label="When it is missing">Never</td>
 </tr>
+<tr>
+<td data-label="Field"><code>microsecond</code></td>
+<td data-label="Type">integer, 0 to 999,999</td>
+<td data-label="What it means">The microsecond within the second of <code>timestamp</code>, so the whole time is <code>timestamp</code> + <code>microsecond</code> / 1,000,000. It puts events of the same second in order, as exactly as the clocks of your gateways agree</td>
+<td data-label="When it is missing">Missing in <a href="#a-budget-warning">a budget warning</a></td>
+</tr>
 </tbody>
 </table>
 <h2 id="the-event-of-a-call">The event of a call</h2>
@@ -1241,7 +1247,7 @@
 <ol>
 <li><strong>Save the event first, then answer 2xx.</strong> Oxifrost forgets an event when it gets a 2xx. An event that you lose after that is gone.</li>
 <li><strong>Drop an <code>event_<wbr>id</code> that you already have,</strong> and answer 2xx again. The same event can come more than once, for example when your answer got lost.</li>
-<li><strong>Expect events in any order.</strong> The result of a guardrail can come before the call that it is about, and an event that had to wait comes after newer ones. <code>timestamp</code> has the time.</li>
+<li><strong>Expect events in any order.</strong> The result of a guardrail can come before the call that it is about, and an event that had to wait comes after newer ones. <code>timestamp</code> and <code>microsecond</code> have the time.</li>
 <li><strong>Answer within four seconds.</strong> Convert and index the event after the answer.</li>
 </ol>
 <p>What happens after each answer depends on how the gateway sends events. It concerns only the receiver that gave the answer:</p>
