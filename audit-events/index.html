@@ -581,7 +581,7 @@
 <tr>
 <td data-label="Field"><code>settlement_<wbr>failed</code></td>
 <td data-label="Type">boolean</td>
-<td data-label="What it means">True when the gateway could not correct the budget at the end of the call. The budget may still have the amount that was held. It doesn't say whether the caller got the answer: <code>result.<wbr>error</code> does. After a failed disk, the next start of a gateway without DynamoDB can charge <code>estimated_<wbr>nanos</code> instead of <code>cost_<wbr>nanos</code></td>
+<td data-label="What it means">True when the gateway could not correct the budget at the end of the call. The budget may still have the amount that was held. It doesn't say whether the caller got the answer: <code>result.<wbr>error</code> does. After a failed disk, a gateway without DynamoDB has <code>cost_<wbr>nanos</code> in the budget as soon as the disk works again. If it stops before that, the next start charges <code>estimated_<wbr>nanos</code> instead</td>
 <td data-label="When it is missing">Never</td>
 </tr>
 <tr>
@@ -1211,7 +1211,7 @@
 </table>
 <p>If a call without an outcome gets its own event later, use that one, because it has the cost. If a name in <code>guardrails_<wbr>due</code> never gets a result, the check was lost, for example because the gateway stopped.</p>
 <p>The two events of a batch or a background response have different IDs. <code>result.<wbr>batch_<wbr>id</code> names the batch in the second one.</p>
-<p><strong>One budget warning.</strong> The same warning comes twice: in an event of its own, and in <code>budget_<wbr>notifications</code> of the call that passed the mark. The two events have different IDs, so <code>event_<wbr>id</code> doesn't show it. <code>notification_<wbr>id</code> is the same in both. Keep the ones that you have seen, and count each one once. The event of its own always comes, unless the disk of a gateway without DynamoDB fails. The event of the call can lack the warning, for example when the gateway stopped before the call ended.</p>
+<p><strong>One budget warning.</strong> The same warning comes twice: in an event of its own, and in <code>budget_<wbr>notifications</code> of the call that passed the mark. The two events have different IDs, so <code>event_<wbr>id</code> doesn't show it. <code>notification_<wbr>id</code> is the same in both. Keep the ones that you have seen, and count each one once. The event of its own always comes, with two exceptions for a gateway without DynamoDB: it stops while its disk fails, or its machine crashes within about a second. The event of the call can lack the warning, for example when the gateway stopped before the call ended.</p>
 <h2 id="when-the-format-changes">When the format changes</h2>
 <table>
 <thead>
