@@ -1,0 +1,26 @@
+{
+  "configuration": {
+    "version": "00000001798020000000-00000000-0000-4000-8000-000000000035"
+  },
+  "event_id": "00000000-0000-4000-8000-000000000036",
+  "event_type": "audit_settings",
+  "format": 1,
+  "microsecond": 250000,
+  "receivers": [
+    {
+      "host": "127.0.0.1",
+      "name": "auditor",
+      "text": true
+    },
+    {
+      "host": "127.0.0.1",
+      "name": "console",
+      "text": false
+    }
+  ],
+  "record_text": {
+    "people": [],
+    "required": false
+  },
+  "timestamp": 1798020000
+}

@@ -1,0 +1,70 @@
+{
+  "cost_nanos": null,
+  "endpoint": "/v1/messages",
+  "estimated_nanos": null,
+  "event_id": "00000000-0000-4000-8000-000000000013",
+  "format": 1,
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000014",
+    "sub": "dora"
+  },
+  "microsecond": 250000,
+  "provider_request_id": "req_1",
+  "provider_usage": {
+    "api": "/v1/messages",
+    "backend": "mantle",
+    "filtered": false,
+    "snapshots": [
+      {
+        "source": "usage",
+        "usage": {
+          "input_tokens": 1200,
+          "output_tokens": 300
+        }
+      }
+    ],
+    "streaming": false,
+    "truncated": false
+  },
+  "rates": null,
+  "request_bytes": 89,
+  "reserved": null,
+  "reserved_nanos": null,
+  "response_bytes": 222,
+  "result": {
+    "elapsed_ms": 20,
+    "error": null,
+    "model": "claude",
+    "status": 200
+  },
+  "session": {
+    "agent": "a67b9a8e51b564450",
+    "id": "2c3871b5-9088-493c-8510-a1214e0f7fb2",
+    "source": "claude_code"
+  },
+  "settlement_failed": false,
+  "stream_error": false,
+  "target": {
+    "backend": "mantle",
+    "model": "m",
+    "regions": []
+  },
+  "text": "not_listed",
+  "timestamp": 1798020000,
+  "tokens": 1500,
+  "usage": {
+    "cache_read": null,
+    "cache_write": null,
+    "cache_write_by_ttl": {},
+    "input": 1200,
+    "input_audio": null,
+    "input_image": null,
+    "output": 300,
+    "output_audio": null,
+    "output_image": null,
+    "reasoning": null,
+    "total": 1500
+  }
+}
