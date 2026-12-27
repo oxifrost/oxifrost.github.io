@@ -182,7 +182,7 @@
 <tr>
 <td data-label="Field"><code>target.<wbr>backend</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means">The kind of provider API, such as <code>native</code>, <code>converse</code> or <code>mantle</code></td>
+<td data-label="What it means">The kind of provider API, such as <code>native</code>, <code>converse</code>, <code>runtime</code> or <code>mantle</code></td>
 <td data-label="When it is missing">Never, inside <code>target</code></td>
 </tr>
 <tr>
@@ -238,7 +238,7 @@
 <td data-label="Field"><code>result.<wbr>status</code></td>
 <td data-label="Type">integer or null</td>
 <td data-label="What it means">The HTTP status that the caller got. 101 is a Realtime session. For the run of a background response it is the one that a caller who waits would have got. The line on stdout and the exported span have the same status</td>
-<td data-label="When it is missing">Null when the caller left before there was one</td>
+<td data-label="When it is missing">Null when the caller left before there was one, and for a background response whose run was lost</td>
 </tr>
 <tr>
 <td data-label="Field"><code>result.<wbr>elapsed_<wbr>ms</code></td>
@@ -249,8 +249,14 @@
 <tr>
 <td data-label="Field"><code>result.<wbr>error</code></td>
 <td data-label="Type">string or null</td>
-<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. When a stream breaks off, <code>ReadError</code> says that the provider ended it, and <code>ConnectionClosed</code> that the caller left. Two others say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started</td>
+<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. When a stream breaks off, <code>ReadError</code> says that the provider ended it, and <code>ConnectionClosed</code> that the caller left. Two others say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started. <code>OutcomeUnknown</code> is for <a href="#background-responses-that-did-not-run-to-their-end">a background response whose run was lost</a></td>
 <td data-label="When it is missing">Null when nothing broke the call. That includes a call that the gateway refused, such as with a 429 for a limit. Missing for a classifier's call and for the end of a batch</td>
+</tr>
+<tr>
+<td data-label="Field"><code>result.<wbr>reason</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Why <a href="#background-responses-that-did-not-run-to-their-end">a background response ended without its run</a>, in the words that its caller gets, or that its run was lost</td>
+<td data-label="When it is missing">Missing for all other calls, also for a background response that ran and failed</td>
 </tr>
 <tr>
 <td data-label="Field"><code>stream_<wbr>error</code></td>
@@ -413,14 +419,14 @@
 <tr>
 <td data-label="Field"><code>cost_<wbr>nanos</code></td>
 <td data-label="Type">integer or null, nano-USD</td>
-<td data-label="What it means">What the usage of the call costs. 0 for a call that is free, that no provider got, or that the provider rejected, and for a batch that couldn't be created</td>
-<td data-label="When it is missing">Null when the model has no price, and when the call was refused before the gateway held anything. Null when the bill is not known: <code>charge_<wbr>basis</code> says why, and what was charged. Null for <code>/v1/files</code> and <code>/v1/batches</code>, because the end of a batch has the cost, unless the batch couldn't be created</td>
+<td data-label="What it means">What the usage of the call costs. 0 for a call that costs nothing by itself, also for a model without a price: one that no provider got or that the provider rejected, a token count, an answer that the gateway gives by itself, such as a stored response or the start of a background response, a call about files and batches, and the end of a batch without an answered record. The run of a background response and the end of a batch have the cost, in events of their own. A batch of <code>/bedrock/v1/batches</code> has it when it is created</td>
+<td data-label="When it is missing">Null when nobody knows the cost: the model has no price, or the bill is not known, and then <code>charge_<wbr>basis</code> says why, and what was charged. Also null when the call was refused before the gateway held anything, and when <code>/v1/batches</code> answered with an error although there may be a new batch</td>
 </tr>
 <tr>
 <td data-label="Field"><code>charge_<wbr>basis</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>, or <code>reserved_<wbr>nanos</code> when the event has a <code>grant</code>. With <code>no_<wbr>price</code> it is <code>cost_<wbr>nanos</code> if that isn't null. All amounts are null for a model without a price, which can still have a limit of tokens or requests</td>
-<td data-label="When it is missing">Missing when neither a price nor a limit covers the call, and when it was refused before the gateway held anything. Also missing for <code>/v1/files</code> and <code>/v1/batches</code>, although they can have <code>rates</code>. The end of a batch has it, and so does a batch that couldn't be created and costs nothing</td>
+<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>, or <code>reserved_<wbr>nanos</code> when the event has a <code>grant</code>. With <code>no_<wbr>price</code> it is <code>cost_<wbr>nanos</code> if that isn't null. For a model without a price, all amounts are null except a <code>cost_<wbr>nanos</code> of 0. It can still have a limit of tokens or requests</td>
+<td data-label="When it is missing">Missing when neither a price nor a limit covers the call, unless <code>cost_<wbr>nanos</code> is 0. Also missing when the call was refused before the gateway held anything, and when <code>/v1/batches</code> answered with an error although there may be a new batch</td>
 </tr>
 <tr>
 <td data-label="Field"><code>charge_<wbr>items</code></td>
@@ -747,7 +753,7 @@
 <tr>
 <td data-label="Field"><code>request</code>, <code>response</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means">The beginning of the request and of the answer, up to the size that you set. A stream is there as the caller got it, with its <code>data:</code> lines. An answer that the gateway withheld is there too</td>
+<td data-label="What it means">The beginning of the request and of the answer, up to the size that you set. A stream is there as the caller got it, with its <code>data:</code> lines, and with the usage that only the gateway asked for. An answer that the gateway withheld is there too</td>
 <td data-label="When it is missing">Missing when the text is off for the call. Empty when there was none, for a Realtime session that began, and when it was left out</td>
 </tr>
 <tr>
@@ -783,7 +789,7 @@
 </tbody>
 </table>
 <h3 id="realtime-sessions-batches-and-background-responses">Realtime sessions, batches and background responses</h3>
-<p>A Realtime session is one call with one event at its end. Creating a batch gives one event, and its end gives another one with the usage and the cost. It is the same with a background response. Each request for the state of either is a call of its own. A batch of <code>/bedrock/v1/batches</code> has only the first event: its records are charged when it is created.</p>
+<p>A Realtime session is one call with one event at its end. Creating a batch gives one event, and its end gives another one with the usage and the cost. It is the same with a background response. Each request for the state of either is a call of its own, and costs nothing. A batch of <code>/bedrock/v1/batches</code> has only the first event: its records are charged when it is created.</p>
 <table>
 <thead>
 <tr>
@@ -839,7 +845,7 @@
 <tr>
 <td data-label="Field"><code>result.<wbr>background</code></td>
 <td data-label="Type">boolean, only <code>true</code></td>
-<td data-label="What it means">This is the run of a background response</td>
+<td data-label="What it means">This is the run of a background response, or its end <a href="#background-responses-that-did-not-run-to-their-end">without one</a></td>
 <td data-label="When it is missing">Missing for other calls</td>
 </tr>
 <tr>
@@ -868,9 +874,68 @@
 </tr>
 </tbody>
 </table>
+<h3 id="background-responses-that-did-not-run-to-their-end">Background responses that did not run to their end</h3>
+<p>A background response has one event for the request that hands it in, and one for its run. When there is no run, the second event says why. It comes when the response fails, once, whichever gateway notices it. <code>result.<wbr>reason</code> has the reason:</p>
+<table>
+<thead>
+<tr>
+<th>What happened</th>
+<th><code>result.<wbr>status</code></th>
+<th><code>result.<wbr>error</code></th>
+<th>The charge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="What happened">It waited until its deadline, because the gateway was full or unavailable</td>
+<td data-label="result.status">503</td>
+<td data-label="result.error">null</td>
+<td data-label="The charge">None</td>
+</tr>
+<tr>
+<td data-label="What happened">Its key was revoked while it waited</td>
+<td data-label="result.status">401</td>
+<td data-label="result.error">null</td>
+<td data-label="The charge">None</td>
+</tr>
+<tr>
+<td data-label="What happened">Its caller may no longer use the model</td>
+<td data-label="result.status">403</td>
+<td data-label="result.error">null</td>
+<td data-label="The charge">None</td>
+</tr>
+<tr>
+<td data-label="What happened">Its model is gone from the settings</td>
+<td data-label="result.status">404</td>
+<td data-label="result.error">null</td>
+<td data-label="The charge">None</td>
+</tr>
+<tr>
+<td data-label="What happened">The settings changed while it waited</td>
+<td data-label="result.status">503</td>
+<td data-label="result.error">null</td>
+<td data-label="The charge">None</td>
+</tr>
+<tr>
+<td data-label="What happened">No provider of the model takes an item of its input any more</td>
+<td data-label="result.status">400</td>
+<td data-label="result.error">null</td>
+<td data-label="The charge">None</td>
+</tr>
+<tr>
+<td data-label="What happened">Its gateway stopped during the run, or could not save how it ended and another gateway found it</td>
+<td data-label="result.status">null</td>
+<td data-label="result.error"><code>OutcomeUnknown</code></td>
+<td data-label="The charge">What the budget has at that moment. The provider may have answered, or never seen the call</td>
+</tr>
+</tbody>
+</table>
+<p><code>billing_<wbr>account</code> and <code>provider_<wbr>account</code> are the ones that the response was handed in with, also when the settings have changed since. A billing account that has left the settings is missing.</p>
+<p>For a lost run, <code>charge_<wbr>basis</code> is usually <code>no_<wbr>usage</code>, and the account is charged <code>estimated_<wbr>nanos</code>. The event has no amounts when no budget covers the call, when a grant paid for it, when a personal account paid and has left the settings since, and when the gateway can't read the budget. <code>target</code>, <code>rates</code> and <code>reserved_<wbr>nanos</code> are always null, and <code>guardrails_<wbr>due</code> has the guardrails of the settings at that moment. The event has the ID that the one of the run would have had. So both can come with the same <code>event_<wbr>id</code>: when a gateway sent that one, and stopped or lost the table before it could save the end, or when it stood still for minutes and then went on. Keep the one with a status.</p>
+<p>A response that its caller cancels or deletes has no second event when it never ran, and when its run was lost. Without DynamoDB, the responses that wait or run are gone when the gateway stops, and nobody sends an event about them.</p>
 <h2 id="a-call-without-an-outcome">A call without an outcome</h2>
 <p>The gateway saves a note before it sends a call to the provider, and replaces it at the end with the event of the call. If the gateway stops in between, the note stays. After one hour it comes to you as an event with <code>event_<wbr>type</code> <code>outcome_<wbr>unknown</code>.</p>
-<p>It means that a call may have happened, with an unknown cost. The provider may have answered it, or never seen it. A call that takes longer than one hour also gives this event, and its own event follows. These events exist only with the outbox. Without it no event tells you about a call that was running when the gateway stopped, although its account can be charged the estimate.</p>
+<p>It means that a call may have happened, with an unknown cost. The provider may have answered it, or never seen it. A call that takes longer than one hour also gives this event, and its own event follows. These events exist only with the outbox. Without it no event tells you about a call that was running when the gateway stopped, although its account can be charged the estimate. The one exception is <a href="#background-responses-that-did-not-run-to-their-end">a background response</a>. Its event comes a few minutes after its time limit, with or without the outbox, and takes the place of the note. With a time limit of about an hour, the note can still come first.</p>
 <table>
 <thead>
 <tr>
@@ -1246,7 +1311,7 @@
 <h2 id="what-a-receiver-does">What a receiver does</h2>
 <ol>
 <li><strong>Save the event first, then answer 2xx.</strong> Oxifrost forgets an event when it gets a 2xx. An event that you lose after that is gone.</li>
-<li><strong>Drop an <code>event_<wbr>id</code> that you already have,</strong> and answer 2xx again. The same event can come more than once, for example when your answer got lost.</li>
+<li><strong>Drop an <code>event_<wbr>id</code> that you already have,</strong> and answer 2xx again. The same event can come more than once, for example when your answer got lost. The one exception is <a href="#background-responses-that-did-not-run-to-their-end">a lost run</a>: there the event with a status replaces the one without.</li>
 <li><strong>Expect events in any order.</strong> The result of a guardrail can come before the call that it is about, and an event that had to wait comes after newer ones. <code>timestamp</code> and <code>microsecond</code> have the time.</li>
 <li><strong>Answer within four seconds.</strong> Convert and index the event after the answer.</li>
 </ol>
@@ -1290,7 +1355,7 @@
 <ul>
 <li>With a queue, a budget warning is like any other event. Without one it comes again after 30 seconds, then after longer waits of up to 16 minutes, until you answer 2xx. It then has the header <code>Idempotency-Key</code> with its <code>event_<wbr>id</code>, and you have five seconds to answer.</li>
 <li>Oxifrost follows no redirects.</li>
-<li>An event has at most 1 MiB with a queue, and at most 384 KiB with the outbox. The gateway shortens the text of the call to fit, and then <code>request_<wbr>truncated</code> or <code>response_<wbr>truncated</code> is true. Without a queue, only the size of the text that you set limits it.</li>
+<li>An event has at most 1 MiB with a queue, and at most 384 KiB with the outbox. The gateway shortens the text of the call to fit, and then <code>request_<wbr>truncated</code> or <code>response_<wbr>truncated</code> is true. Without a queue, only the size of the text that you set limits it. With the largest size an event can have 25 MiB, because JSON needs up to six bytes for one byte of text.</li>
 </ul>
 <h3 id="when-you-are-down">When you are down</h3>
 <p>With a queue, your events wait while you are down, and all of them come when you are back. The gateway tries with single events until you take one. After your first 2xx everything that waited comes, soon up to 20 events at the same time from each gateway. Other receivers aren't affected.</p>
