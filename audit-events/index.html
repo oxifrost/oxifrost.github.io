@@ -350,6 +350,12 @@
 <td data-label="When it is missing">Null when not reported</td>
 </tr>
 <tr>
+<td data-label="Field"><code>usage.<wbr>cache_<wbr>read_<wbr>audio</code>, <code>usage.<wbr>cache_<wbr>read_<wbr>image</code></td>
+<td data-label="Type">integer</td>
+<td data-label="What it means">The part of <code>usage.<wbr>cache_<wbr>read</code> that is audio or images. Don't add it to that</td>
+<td data-label="When it is missing">Missing when the provider didn't say which tokens came from the cache, in a Realtime session for one response or more</td>
+</tr>
+<tr>
 <td data-label="Field"><code>usage.<wbr>cache_<wbr>write</code></td>
 <td data-label="Type">integer or null</td>
 <td data-label="What it means">Input tokens written to a cache</td>
@@ -425,7 +431,7 @@
 <tr>
 <td data-label="Field"><code>charge_<wbr>basis</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>, or <code>reserved_<wbr>nanos</code> when the event has a <code>grant</code>. With <code>no_<wbr>price</code>, and with <code>no_<wbr>usage</code> for a Realtime session, it is <code>cost_<wbr>nanos</code> if that isn't null. For a model without a price, all amounts are null except a <code>cost_<wbr>nanos</code> of 0. It can still have a limit of tokens or requests</td>
+<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>highest_<wbr>bill</code>: the same, but the provider didn't say which tokens came from the cache or went into it. The amount is the most that fits its counts, so the real cost can be lower. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>, or <code>reserved_<wbr>nanos</code> when the event has a <code>grant</code>. With <code>no_<wbr>price</code>, and with <code>no_<wbr>usage</code> for a Realtime session, it is <code>cost_<wbr>nanos</code> if that isn't null. For a model without a price, all amounts are null except a <code>cost_<wbr>nanos</code> of 0. It can still have a limit of tokens or requests</td>
 <td data-label="When it is missing">Missing when neither a price nor a limit covers the call, unless <code>cost_<wbr>nanos</code> is 0. Also missing when the call was refused before the gateway held anything, and when <code>/v1/batches</code> answered with an error although there may be a new batch</td>
 </tr>
 <tr>
@@ -437,7 +443,7 @@
 <tr>
 <td data-label="Field"><code>charge_<wbr>items[].<wbr>category</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means"><code>input</code>, <code>output</code>, <code>reasoning</code>, <code>cache_<wbr>read</code>, <code>cache_<wbr>write</code>, <code>input_<wbr>audio</code>, <code>input_<wbr>image</code>, <code>output_<wbr>audio</code>, <code>output_<wbr>image</code>, <code>rerank_<wbr>queries</code>, <code>batch_<wbr>records</code>, <code>harmful_<wbr>content_<wbr>units</code>, <code>private_<wbr>data_<wbr>units</code> or <code>connection_<wbr>ms</code></td>
+<td data-label="What it means"><code>input</code>, <code>output</code>, <code>reasoning</code>, <code>cache_<wbr>read</code>, <code>cache_<wbr>read_<wbr>audio</code>, <code>cache_<wbr>read_<wbr>image</code>, <code>cache_<wbr>write</code>, <code>input_<wbr>audio</code>, <code>input_<wbr>image</code>, <code>output_<wbr>audio</code>, <code>output_<wbr>image</code>, <code>rerank_<wbr>queries</code>, <code>batch_<wbr>records</code>, <code>harmful_<wbr>content_<wbr>units</code>, <code>private_<wbr>data_<wbr>units</code> or <code>connection_<wbr>ms</code></td>
 <td data-label="When it is missing">Never, inside an entry</td>
 </tr>
 <tr>
@@ -501,7 +507,7 @@
 <td data-label="When it is missing">Missing for a time without a price of its own</td>
 </tr>
 <tr>
-<td data-label="Field"><code>rates.<wbr>input_<wbr>audio</code>, <code>rates.<wbr>input_<wbr>image</code>, <code>rates.<wbr>output_<wbr>audio</code>, <code>rates.<wbr>output_<wbr>image</code></td>
+<td data-label="Field"><code>rates.<wbr>input_<wbr>audio</code>, <code>rates.<wbr>input_<wbr>image</code>, <code>rates.<wbr>output_<wbr>audio</code>, <code>rates.<wbr>output_<wbr>image</code>, <code>rates.<wbr>cache_<wbr>read_<wbr>audio</code>, <code>rates.<wbr>cache_<wbr>read_<wbr>image</code></td>
 <td data-label="Type">integer, nano-USD per token</td>
 <td data-label="What it means">Prices for audio and images</td>
 <td data-label="When it is missing">Missing when the price list has none</td>
@@ -937,7 +943,7 @@
 </tbody>
 </table>
 <p><code>billing_<wbr>account</code> and <code>provider_<wbr>account</code> are the ones that the response was handed in with, also when the settings have changed since. A billing account that has left the settings is missing.</p>
-<p>For a lost run, <code>charge_<wbr>basis</code> is usually <code>no_<wbr>usage</code>, and the account is charged <code>estimated_<wbr>nanos</code>. The event has no amounts when no budget covers the call, when a grant paid for it, when a personal account paid and has left the settings since, and when the gateway can't read the budget. <code>target</code>, <code>rates</code> and <code>reserved_<wbr>nanos</code> are always null, and <code>guardrails_<wbr>due</code> has the guardrails of the settings at that moment. The event has the ID that the one of the run would have had. So both can come with the same <code>event_<wbr>id</code>: when a gateway sent that one, and stopped or lost the table before it could save the end, or when it stood still for minutes and then went on. Keep the one with a status.</p>
+<p>For a lost run, <code>charge_<wbr>basis</code> is usually <code>no_<wbr>usage</code>, and the account is charged <code>estimated_<wbr>nanos</code>. If the bill was already saved, it is <code>bill</code>, also where the call itself would have had <code>highest_<wbr>bill</code>, because the budget only has the amount. The event has no amounts when no budget covers the call, when a grant paid for it, when a personal account paid and has left the settings since, and when the gateway can't read the budget. <code>target</code>, <code>rates</code> and <code>reserved_<wbr>nanos</code> are always null, and <code>guardrails_<wbr>due</code> has the guardrails of the settings at that moment. The event has the ID that the one of the run would have had. So both can come with the same <code>event_<wbr>id</code>: when a gateway sent that one, and stopped or lost the table before it could save the end, or when it stood still for minutes and then went on. Keep the one with a status.</p>
 <p>A response that its caller cancels or deletes has no second event when it never ran, and when its run was lost. Without DynamoDB, the responses that wait or run are gone when the gateway stops, and nobody sends an event about them.</p>
 <h2 id="a-call-without-an-outcome">A call without an outcome</h2>
 <p>The gateway saves a note before it sends a call to the provider, and replaces it at the end with the event of the call. If the gateway stops in between, the note stays. After one hour it comes to you as an event with <code>event_<wbr>type</code> <code>outcome_<wbr>unknown</code>.</p>
