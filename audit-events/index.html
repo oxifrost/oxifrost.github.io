@@ -128,7 +128,7 @@
 <tr>
 <td data-label="Field"><code>event_<wbr>id</code></td>
 <td data-label="Type">string, up to 128 characters</td>
-<td data-label="What it means">The name of this event. It stays the same when the event comes again. The names have different forms, so compare them as text</td>
+<td data-label="What it means">The name of this event. It stays the same when the event comes again. The names have different forms, so compare them as text. A caller whom the gateway couldn't serve because the provider refused its credentials has it as the request ID in the error</td>
 <td data-label="When it is missing">Never</td>
 </tr>
 <tr>
@@ -301,6 +301,12 @@
 <td data-label="Type">string or null</td>
 <td data-label="What it means">The provider's own code, such as <code>rate_<wbr>limit_<wbr>exceeded</code></td>
 <td data-label="When it is missing">Null when the provider sent none, and for a classifier's call</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>error.<wbr>message</code></td>
+<td data-label="Type">string or null, up to 4,096 characters</td>
+<td data-label="What it means">Why the provider refused the credentials of the gateway, in its own words: a wrong key, or a right that is missing on AWS. The caller got only a fixed sentence with the <code>event_<wbr>id</code> of this event</td>
+<td data-label="When it is missing">Null when the provider gave no reason, and for a classifier's call. Missing for any other rejection</td>
 </tr>
 <tr>
 <td data-label="Field"><code>request_<wbr>bytes</code></td>
@@ -1090,7 +1096,7 @@
 <tr>
 <td data-label="Field"><code>provider_<wbr>response</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means">The provider's own text when the caller got the words of the gateway instead: after a 429, 503 or 529 of the provider, or a limit that it reported inside a stream. Up to 64 KiB</td>
+<td data-label="What it means">The provider's own text when the caller got the words of the gateway instead: after a 429, 503 or 529 of the provider, a limit that it reported inside a stream, or when it refused the credentials of the gateway. Up to 64 KiB</td>
 <td data-label="When it is missing">Missing for any other answer, and as <code>request</code> is</td>
 </tr>
 <tr>
@@ -1110,7 +1116,7 @@
 <p>What <code>reason</code> says:</p>
 <ul>
 <li><code>broken_<wbr>off</code>: The provider broke off the answer, or the caller left. <code>response</code> has everything that the caller got. If the answer was a stream and is stored, the stored response has the same part, with the status <code>failed</code> or <code>cancelled</code>.</li>
-<li><code>too_<wbr>large</code>: The answer is longer than 32 MiB, or the text of the provider longer than 64 KiB. Their beginning is here.</li>
+<li><code>too_<wbr>large</code>: The answer is longer than 32 MiB, or the text of the provider longer than 64 KiB. Their beginning is here. The text of the provider can also be short, when it broke off.</li>
 <li><code>busy</code>: The gateway had no more room for the answer or for <code>history</code>. The beginning of the answer is here, and <code>history</code> is missing if there was no room for it.</li>
 <li><code>unreadable</code>: There is a list of hidden fields, and the gateway could not look for them everywhere, for example in an event of a stream that isn't JSON. Only what it could not read is missing, and that can be all of <code>request</code>, <code>history</code>, <code>response</code> or <code>provider_<wbr>response</code>.</li>
 <li><code>outcome_<wbr>unknown</code>: The gateway stopped before <a href="#a-call-without-an-outcome">the call ended</a>, or the call takes longer than an hour. <code>request</code> is here and no answer. The provider may have answered or not.</li>
@@ -1498,7 +1504,7 @@
 <tr>
 <td data-label="Field"><code>configuration.<wbr>version</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means">The version of a shared configuration. The management service knows who published it</td>
+<td data-label="What it means">The version of a shared configuration. It doesn't say who published it. All central admins share one key, so look for the person where your company publishes from, such as a pipeline or a Git repository</td>
 <td data-label="When it is missing">Missing when the configuration is a file or a setting of the gateway</td>
 </tr>
 <tr>
