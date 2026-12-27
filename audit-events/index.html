@@ -420,12 +420,12 @@
 <td data-label="Field"><code>cost_<wbr>nanos</code></td>
 <td data-label="Type">integer or null, nano-USD</td>
 <td data-label="What it means">What the usage of the call costs. 0 for a call that costs nothing by itself, also for a model without a price: one that no provider got or that the provider rejected, a token count, an answer that the gateway gives by itself, such as a stored response or the start of a background response, a call about files and batches, and the end of a batch without an answered record. The run of a background response and the end of a batch have the cost, in events of their own. A batch of <code>/bedrock/v1/batches</code> has it when it is created</td>
-<td data-label="When it is missing">Null when nobody knows the cost: the model has no price, or the bill is not known, and then <code>charge_<wbr>basis</code> says why, and what was charged. Also null when the call was refused before the gateway held anything, and when <code>/v1/batches</code> answered with an error although there may be a new batch</td>
+<td data-label="When it is missing">Null when nobody knows the cost: the model has no price, or the bill is not known, and then <code>charge_<wbr>basis</code> says why, and what was charged. If the known part of such a bill was charged, this is that part. Also null when the call was refused before the gateway held anything, and when <code>/v1/batches</code> answered with an error although there may be a new batch</td>
 </tr>
 <tr>
 <td data-label="Field"><code>charge_<wbr>basis</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>, or <code>reserved_<wbr>nanos</code> when the event has a <code>grant</code>. With <code>no_<wbr>price</code> it is <code>cost_<wbr>nanos</code> if that isn't null. For a model without a price, all amounts are null except a <code>cost_<wbr>nanos</code> of 0. It can still have a limit of tokens or requests</td>
+<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>, or <code>reserved_<wbr>nanos</code> when the event has a <code>grant</code>. With <code>no_<wbr>price</code>, and with <code>no_<wbr>usage</code> for a Realtime session, it is <code>cost_<wbr>nanos</code> if that isn't null. For a model without a price, all amounts are null except a <code>cost_<wbr>nanos</code> of 0. It can still have a limit of tokens or requests</td>
 <td data-label="When it is missing">Missing when neither a price nor a limit covers the call, unless <code>cost_<wbr>nanos</code> is 0. Also missing when the call was refused before the gateway held anything, and when <code>/v1/batches</code> answered with an error although there may be a new batch</td>
 </tr>
 <tr>
@@ -593,7 +593,7 @@
 <tr>
 <td data-label="Field"><code>settlement_<wbr>failed</code></td>
 <td data-label="Type">boolean</td>
-<td data-label="What it means">True when the gateway could not correct the budget at the end of the call. The budget may still have the amount that was held. It doesn't say whether the caller got the answer: <code>result.<wbr>error</code> does. After a failed disk, a gateway without DynamoDB has <code>cost_<wbr>nanos</code> in the budget as soon as the disk works again. If it stops before that, the next start charges <code>estimated_<wbr>nanos</code> instead</td>
+<td data-label="What it means">True when the gateway could not correct the budget at the end of the call. The budget may still have the amount that was held. After a free call that the account of a person pays, the budget is right, and only the receipt is missing. It doesn't say whether the caller got the answer: <code>result.<wbr>error</code> does. After a failed disk, a gateway without DynamoDB has <code>cost_<wbr>nanos</code> in the budget as soon as the disk works again. If it stops before that, the next start charges <code>estimated_<wbr>nanos</code> instead</td>
 <td data-label="When it is missing">Never</td>
 </tr>
 <tr>
@@ -839,7 +839,13 @@
 <tr>
 <td data-label="Field"><code>target.<wbr>realtime.<wbr>token_<wbr>usage_<wbr>complete</code></td>
 <td data-label="Type">boolean</td>
-<td data-label="What it means">False when a response came without usage, or was still running at the end</td>
+<td data-label="What it means">False when a response came without usage or without a count of its answer, or was still running at the end</td>
+<td data-label="When it is missing">Never, inside <code>target.<wbr>realtime</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>target.<wbr>realtime.<wbr>response_<wbr>running</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when a response was still running at the end, or one that the caller had asked for hadn't begun. A request that the provider refused is none of these, if the gateway can tell that it was refused</td>
 <td data-label="When it is missing">Never, inside <code>target.<wbr>realtime</code></td>
 </tr>
 <tr>
