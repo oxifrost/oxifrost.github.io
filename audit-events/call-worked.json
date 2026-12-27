@@ -107,6 +107,10 @@
     "receipt_deferred": true,
     "status": 200
   },
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "source": "call"
+  },
   "settlement_failed": false,
   "stream_error": false,
   "target": {
@@ -114,6 +118,7 @@
     "model": "m",
     "regions": []
   },
+  "text": "follows",
   "timestamp": 1798020000,
   "tokens": 1500,
   "usage": {

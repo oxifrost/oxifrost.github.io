@@ -1,0 +1,26 @@
+{
+  "billing_account": "personal#eLxJdg5PDabIAudb8dK4-cmk1sGJ_BEJR4cBjLKx_rI",
+  "call": "00000000-0000-4000-8000-000000000006",
+  "endpoint": "/v1/chat/completions",
+  "event_id": "00000000-0000-4000-8000-000000000006-text",
+  "event_type": "call_text",
+  "format": 1,
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000007",
+    "sub": "bob"
+  },
+  "incomplete": true,
+  "kept_by": "study-2026",
+  "microsecond": 250000,
+  "model": "chat",
+  "reason": "broken_off",
+  "request": "{\"model\":\"chat\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"Tell me a long story\"}]}",
+  "response": "data: {\"id\": \"c\", \"object\": \"chat.completion.chunk\", \"created\": 1, \"model\": \"m\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"Once\"}, \"finish_reason\": null}]}\n\n",
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000006",
+    "source": "call"
+  },
+  "timestamp": 1798020000
+}

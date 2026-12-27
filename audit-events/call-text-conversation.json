@@ -1,0 +1,24 @@
+{
+  "call": "00000000-0000-4000-8000-000000000017",
+  "endpoint": "/v1/responses",
+  "event_id": "00000000-0000-4000-8000-000000000017-text",
+  "event_type": "call_text",
+  "format": 1,
+  "history": "[{\"content\":[{\"text\":\"Who bought the factory?\",\"type\":\"input_text\"}],\"id\":\"msg_gw_00000000000000000000000000000020\",\"role\":\"user\",\"status\":\"completed\",\"type\":\"message\"},{\"content\":[{\"annotations\":[],\"text\":\"Smith & Sons.\",\"type\":\"output_text\"}],\"id\":\"msg_gw_resp_00000000000000000000000000000021_0\",\"role\":\"assistant\",\"status\":\"completed\",\"type\":\"message\"}]",
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000018",
+    "sub": "fay"
+  },
+  "kept_by": "study-2026",
+  "microsecond": 250000,
+  "model": "agent",
+  "request": "{\"model\":\"agent\",\"conversation\":\"conv_00000000000000000000000000000019\",\"input\":\"When was that?\"}",
+  "response": "{\"background\":false,\"conversation\":{\"id\":\"conv_00000000000000000000000000000019\"},\"created_at\":1798020000,\"id\":\"resp_00000000000000000000000000000022\",\"instructions\":null,\"metadata\":{},\"model\":\"agent\",\"object\":\"response\",\"output\":[{\"content\":[{\"annotations\":[],\"text\":\"In 1987.\",\"type\":\"output_text\"}],\"id\":\"msg_gw_resp_00000000000000000000000000000022_0\",\"role\":\"assistant\",\"status\":\"completed\",\"type\":\"message\"}],\"parallel_tool_calls\":true,\"previous_response_id\":null,\"status\":\"completed\",\"store\":true,\"tool_choice\":\"auto\",\"tools\":[],\"usage\":{\"input_tokens\":1200,\"output_tokens\":300,\"total_tokens\":1500}}",
+  "session": {
+    "id": "conv_00000000000000000000000000000019",
+    "source": "conversation"
+  },
+  "timestamp": 1798020000
+}

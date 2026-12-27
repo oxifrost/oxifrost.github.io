@@ -1,0 +1,71 @@
+{
+  "cost_nanos": null,
+  "endpoint": "/v1/responses",
+  "estimated_nanos": null,
+  "event_id": "00000000-0000-4000-8000-000000000015",
+  "format": 1,
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000016",
+    "sub": "eli"
+  },
+  "microsecond": 250000,
+  "provider_request_id": "req_1",
+  "provider_usage": {
+    "api": "/v1/responses",
+    "backend": "native",
+    "filtered": false,
+    "snapshots": [
+      {
+        "source": "usage",
+        "usage": {
+          "input_tokens": 1200,
+          "output_tokens": 300,
+          "total_tokens": 1500
+        }
+      }
+    ],
+    "streaming": false,
+    "truncated": false
+  },
+  "rates": null,
+  "request_bytes": 52,
+  "reserved": null,
+  "reserved_nanos": null,
+  "response_bytes": 400,
+  "result": {
+    "elapsed_ms": 20,
+    "error": null,
+    "model": "agent",
+    "status": 200
+  },
+  "session": {
+    "agent": "01a2aac5-eca9-7261-b55b-3c4a596d9823",
+    "id": "01a2aac5-d830-7d72-ab65-5906c41e74ee",
+    "source": "codex"
+  },
+  "settlement_failed": false,
+  "stream_error": false,
+  "target": {
+    "backend": "native",
+    "model": "m",
+    "regions": []
+  },
+  "text": "not_listed",
+  "timestamp": 1798020000,
+  "tokens": 1500,
+  "usage": {
+    "cache_read": null,
+    "cache_write": null,
+    "cache_write_by_ttl": {},
+    "input": 1200,
+    "input_audio": null,
+    "input_image": null,
+    "output": 300,
+    "output_audio": null,
+    "output_image": null,
+    "reasoning": null,
+    "total": 1500
+  }
+}

@@ -35,9 +35,11 @@
 <ul>
 <li><a href="#fields-of-every-event">Fields of every event</a></li>
 <li><a href="#the-event-of-a-call">The event of a call</a></li>
+<li><a href="#the-whole-text-of-a-call">The whole text of a call</a></li>
 <li><a href="#a-call-without-an-outcome">A call without an outcome</a></li>
 <li><a href="#a-budget-warning">A budget warning</a></li>
 <li><a href="#the-result-of-a-guardrail">The result of a guardrail</a></li>
+<li><a href="#whose-text-is-kept">Whose text is kept</a></li>
 <li><a href="#identity">Identity</a></li>
 <li><a href="#events-that-belong-together">Events that belong together</a></li>
 <li><a href="#when-the-format-changes">When the format changes</a></li>
@@ -47,7 +49,7 @@
 </nav>
 <article>
 <h1 id="audit-events">Audit events</h1>
-<p>Oxifrost sends an audit event for every call: who made it, which model answered, how many tokens it took and what it cost. A receiver is a system that gets these events, such as your audit system. You can have several, and each gets every event. This page is for developers who write a receiver, or a converter to the format of another system. The operator of the gateway lists the receivers in its settings.</p>
+<p>Oxifrost sends an audit event for every call: who made it, which model answered, how many tokens it took and what it cost. A receiver is a system that gets these events, such as your audit system. You can have several. Each gets every event, but <a href="#the-whole-text-of-a-call">the whole text of a call</a> goes only to those that you mark for it. This page is for developers who write a receiver, or a converter to the format of another system. The operator of the gateway lists the receivers in its settings.</p>
 <p>An event is one JSON object in the body of an HTTP <code>POST</code>, with <code>Content-Type: application/json</code> and the key of the receiver in <code>Authorization: Bearer …</code>. This page describes <strong>format 1</strong>.</p>
 <table>
 <thead>
@@ -63,7 +65,13 @@
 <td data-label="Kind of event"><a href="#the-event-of-a-call">A call</a></td>
 <td data-label="Its event_type">It has none</td>
 <td data-label="When Oxifrost sends it">After each request, including one that was refused</td>
-<td data-label="Samples"><a href="call-worked.json">worked</a>, <a href="call-refused.json">refused</a>, <a href="call-broken-off.json">broken off by the provider</a></td>
+<td data-label="Samples"><a href="call-worked.json">worked</a>, <a href="call-refused.json">refused</a>, <a href="call-broken-off.json">broken off by the provider</a>, <a href="call-claude-code.json">by a subagent of Claude Code</a>, <a href="call-codex.json">by a subagent of Codex</a></td>
+</tr>
+<tr>
+<td data-label="Kind of event"><a href="#the-whole-text-of-a-call">The whole text of a call</a></td>
+<td data-label="Its event_type"><code>call_<wbr>text</code></td>
+<td data-label="When Oxifrost sends it">After a call of a person whose text you keep</td>
+<td data-label="Samples"><a href="call-text.json">whole</a>, <a href="call-text-broken-off.json">broken off by the provider</a>, <a href="call-text-previous-response.json">after an earlier response</a>, <a href="call-text-conversation.json">in a Conversation</a>, <a href="call-text-reference.json">with an earlier answer by its ID</a>, <a href="call-text-without-outcome.json">of a call that never ended</a></td>
 </tr>
 <tr>
 <td data-label="Kind of event"><a href="#a-call-without-an-outcome">A call without an outcome</a></td>
@@ -82,6 +90,12 @@
 <td data-label="Its event_type"><code>guardrail_<wbr>result</code></td>
 <td data-label="When Oxifrost sends it">After each check, even when it found nothing</td>
 <td data-label="Samples"><a href="guardrail-result.json">result</a></td>
+</tr>
+<tr>
+<td data-label="Kind of event"><a href="#whose-text-is-kept">Whose text is kept</a></td>
+<td data-label="Its event_type"><code>audit_<wbr>settings</code></td>
+<td data-label="When Oxifrost sends it">When the gateway starts, and when somebody changes whose text you keep</td>
+<td data-label="Samples"><a href="settings-listed.json">somebody's</a>, <a href="settings-nobody.json">nobody's any more</a></td>
 </tr>
 </tbody>
 </table>
@@ -154,6 +168,12 @@
 <td data-label="Type">object or null</td>
 <td data-label="What it means"><a href="#identity">Who called</a></td>
 <td data-label="When it is missing">Null when the gateway didn't recognize the caller, such as with a wrong key or when it was too busy to look, and for a public document</td>
+</tr>
+<tr>
+<td data-label="Field"><code>session</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means"><a href="#the-session">Which calls belong together</a></td>
+<td data-label="When it is missing">Never</td>
 </tr>
 <tr>
 <td data-label="Field"><code>billing_<wbr>account</code></td>
@@ -296,6 +316,55 @@
 </tr>
 </tbody>
 </table>
+<h3 id="the-session">The session</h3>
+<p>A session is all calls of one person that belong together, such as the work of a coding agent on one task, or a conversation. <strong>It is the ID together with <code>identity.<wbr>iss</code> and <code>identity.<wbr>sub</code>.</strong> The caller chooses most of these IDs, so two people can send the same one, and these are two sessions.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>session.<wbr>id</code></td>
+<td data-label="Type">string, up to 200 characters</td>
+<td data-label="What it means">The ID of the session</td>
+<td data-label="When it is missing">Never, inside <code>session</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>session.<wbr>source</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Where the ID comes from</td>
+<td data-label="When it is missing">Never, inside <code>session</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>session.<wbr>agent</code></td>
+<td data-label="Type">string, up to 200 characters</td>
+<td data-label="What it means">The ID of the subagent that made the call</td>
+<td data-label="When it is missing">Missing when it was the main agent, and for any <code>source</code> but <code>claude_<wbr>code</code> and <code>codex</code></td>
+</tr>
+</tbody>
+</table>
+<p>What <code>session.<wbr>source</code> says. The first ID that the call has counts, in this order:</p>
+<ul>
+<li><code>claude_<wbr>code</code>: The header <code>x-claude-code-session-id</code>. The ID of a subagent is in <code>x-claude-code-agent-id</code>. <a href="call-claude-code.json">A sample</a></li>
+<li><code>codex</code>: The header <code>session-id</code> of Codex. It also sends <code>thread-id</code>, and a subagent has one of its own. <a href="call-codex.json">A sample</a></li>
+<li><code>conversation</code>: The Conversation of the OpenAI API that the call names. The calls that create, read or change the Conversation have it too. <a href="call-text-conversation.json">A sample</a></li>
+<li><code>previous_<wbr>response</code>: The session of the response that <code>previous_<wbr>response_<wbr>id</code> names, wherever its ID came from. <a href="call-text-previous-response.json">A sample</a></li>
+<li><code>reference</code>: The session of the response that an item comes from, when the request has only the ID of that item. The AI SDK of Vercel sends every earlier answer like this. If the request names items of several responses, the last one in it decides. <a href="call-text-reference.json">A sample</a></li>
+<li><code>call</code>: There is no other ID, so the call begins a session of its own. The ID is its <code>event_<wbr>id</code>. <a href="call-worked.json">A sample</a></li>
+</ul>
+<p>About the IDs:</p>
+<ul>
+<li>An ID that is empty or longer than 200 characters counts as none.</li>
+<li><strong>Nothing is guessed,</strong> neither from the text nor from the time. An app that sends the whole text of the conversation with each call has a session for each call, unless it sends one of these IDs.</li>
+<li>Reading, cancelling or deleting a stored response is a session of its own, and so is the end of a batch.</li>
+<li>The run of a background response has the session of its start, and the call to a classifier the one of the call that it checks.</li>
+<li>The provider doesn't get these headers.</li>
+</ul>
 <h3 id="tokens">Tokens</h3>
 <table>
 <thead>
@@ -744,8 +813,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="the-text-of-the-call">The text of the call</h3>
-<p>An event has no text unless you switch it on with <code>OXIFROST_<wbr>AUDIT_<wbr>BODY_<wbr>BYTES</code>. All fields of this part are missing without that setting. They are also missing for a person with a guardrail, for a classifier's call and for a model with a Bedrock policy. For the end of a batch and for a Realtime session that began, <code>request</code> and <code>response</code> are there and always empty.</p>
+<h3 id="whether-its-text-follows">Whether its text follows</h3>
 <table>
 <thead>
 <tr>
@@ -757,45 +825,28 @@
 </thead>
 <tbody>
 <tr>
-<td data-label="Field"><code>request</code>, <code>response</code></td>
+<td data-label="Field"><code>text</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means">The beginning of the request and of the answer, up to the size that you set. A stream is there as the caller got it, with its <code>data:</code> lines, and with the usage that only the gateway asked for. An answer that the gateway withheld is there too</td>
-<td data-label="When it is missing">Missing when the text is off for the call. Empty when there was none, for a Realtime session that began, and when it was left out</td>
-</tr>
-<tr>
-<td data-label="Field"><code>request_<wbr>truncated</code>, <code>response_<wbr>truncated</code></td>
-<td data-label="Type">boolean</td>
-<td data-label="What it means">True when the text was cut, even to nothing, as for a Realtime session. <code>request_<wbr>bytes</code> and <code>response_<wbr>bytes</code> have the full size</td>
-<td data-label="When it is missing">Missing when <code>request</code> and <code>response</code> are</td>
-</tr>
-<tr>
-<td data-label="Field"><code>request_<wbr>omitted</code>, <code>response_<wbr>omitted</code></td>
-<td data-label="Type">boolean</td>
-<td data-label="What it means">True when the text was left out, because the gateway could not hide the fields that you listed</td>
-<td data-label="When it is missing">Missing without a list of hidden fields</td>
-</tr>
-<tr>
-<td data-label="Field"><code>provider_<wbr>response</code></td>
-<td data-label="Type">string</td>
-<td data-label="What it means">The provider's own text when the caller got the words of the gateway instead: after a 429, 503 or 529 of the provider, or a limit that it reported inside a stream. Up to 64 KiB, and at most the size that you set</td>
-<td data-label="When it is missing">Missing when the text is off, and for any other answer. The text of another error is in <code>response</code> if the caller got it</td>
-</tr>
-<tr>
-<td data-label="Field"><code>provider_<wbr>response_<wbr>truncated</code></td>
-<td data-label="Type">boolean</td>
-<td data-label="What it means">True when that text was cut</td>
-<td data-label="When it is missing">Missing when <code>provider_<wbr>response</code> is</td>
-</tr>
-<tr>
-<td data-label="Field"><code>provider_<wbr>response_<wbr>omitted</code></td>
-<td data-label="Type">boolean, only <code>true</code></td>
-<td data-label="What it means">That text was left out, because there is a list of hidden fields</td>
-<td data-label="When it is missing">Missing when it wasn't left out</td>
+<td data-label="What it means"><code>follows</code> when <a href="#the-whole-text-of-a-call">the whole text</a> comes as an event of its own. Any other value says why it doesn't</td>
+<td data-label="When it is missing">Never</td>
 </tr>
 </tbody>
 </table>
+<p>What <code>text</code> says:</p>
+<ul>
+<li><code>follows</code>: A <code>call_<wbr>text</code> event comes. <strong>If it never does, the text is lost.</strong> That happens without a queue when the gateway stops before it has sent the text, or when the receiver takes neither the text nor the note that it is lost. With a queue it can happen when the gateway crashes right after the call, and with the outbox only in the first milliseconds.</li>
+<li><code>not_<wbr>listed</code>: The configuration doesn't name this person. It is the same when the gateway didn't recognize the caller, when the token was revoked, and always with the one shared key of a gateway.</li>
+<li><code>not_<wbr>sent</code>: No provider got the request: the gateway refused it, or answered it by itself, such as the list of models or a stored response. The start of a background response also has this value, because its text comes <a href="#realtime-sessions-batches-and-background-responses">when it ends</a>. One that never ran has it in both events.</li>
+<li><code>not_<wbr>saved</code>: The text is lost. That can only happen to a background response: when its gateway stops <a href="#background-responses-that-did-not-run-to-their-end">during the run</a> and there is no outbox, or when the request has more than 7.9 MiB and the gateway that took it stops before the run begins. Another gateway then runs it without the text.</li>
+<li><code>token_<wbr>count</code>: The call only counts tokens.</li>
+<li><code>unsupported_<wbr>api</code>: The text of this API isn't kept. It is kept for Chat Completions, Responses with compaction, and Messages.</li>
+<li><code>busy</code>: The texts of other calls took all the room in the memory of the gateway.</li>
+<li><code>classifier</code>: A guardrail made this call. What the classifier read is in the text of the call that was checked.</li>
+</ul>
 <h3 id="realtime-sessions-batches-and-background-responses">Realtime sessions, batches and background responses</h3>
 <p>A Realtime session is one call with one event at its end. Creating a batch gives one event, and its end gives another one with the usage and the cost. It is the same with a background response. Each request for the state of either is a call of its own, and costs nothing. A batch of <code>/bedrock/v1/batches</code> has only the first event: its records are charged when it is created.</p>
+<p>A background response has its text once, when it ends, whichever gateway runs it. The event of its start says <code>not_<wbr>sent</code>, and the one of its run says <code>follows</code>. Both have the same <code>session</code>. Reading the response again sends no new text.</p>
+<p><code>response</code> is what everybody gets who asks for the background response after its end. If the provider breaks off, that is a response with the status <code>failed</code>. If somebody cancels it, that is the <code>cancelled</code> response, without what the provider still said. If somebody deletes it before its end, there is nothing to get. <code>response</code> is then empty, and the reason is <code>broken_<wbr>off</code>.</p>
 <table>
 <thead>
 <tr>
@@ -943,8 +994,150 @@
 </tbody>
 </table>
 <p><code>billing_<wbr>account</code> and <code>provider_<wbr>account</code> are the ones that the response was handed in with, also when the settings have changed since. A billing account that has left the settings is missing.</p>
+<p><code>session</code> is the one of the event that handed the response in. <code>text</code> says what is with <a href="#whether-its-text-follows">the whole text</a>:</p>
+<ul>
+<li><code>not_<wbr>sent</code>: No provider got the text, because there was no run.</li>
+<li><code>not_<wbr>saved</code>: The run was lost, and the text with it.</li>
+<li><code>follows</code> for a lost run: The gateway has a queue and the outbox, so the request is safe. It comes without an answer, with the reason <code>outcome_<wbr>unknown</code>.</li>
+<li><code>follows</code> without a run: The model has <a href="#guardrails">a Bedrock policy</a>, so AWS had the text already when the response was handed in. <code>response</code> is then the failed response that everybody gets who asks for it.</li>
+</ul>
 <p>For a lost run, <code>charge_<wbr>basis</code> is usually <code>no_<wbr>usage</code>, and the account is charged <code>estimated_<wbr>nanos</code>. If the bill was already saved, it is <code>bill</code>, also where the call itself would have had <code>highest_<wbr>bill</code>, because the budget only has the amount. The event has no amounts when no budget covers the call, when a grant paid for it, when a personal account paid and has left the settings since, and when the gateway can't read the budget. <code>target</code>, <code>rates</code> and <code>reserved_<wbr>nanos</code> are always null, and <code>guardrails_<wbr>due</code> has the guardrails of the settings at that moment. The event has the ID that the one of the run would have had. So both can come with the same <code>event_<wbr>id</code>: when a gateway sent that one, and stopped or lost the table before it could save the end, or when it stood still for minutes and then went on. Keep the one with a status.</p>
 <p>A response that its caller cancels or deletes has no second event when it never ran, and when its run was lost. Without DynamoDB, the responses that wait or run are gone when the gateway stops, and nobody sends an event about them.</p>
+<h2 id="the-whole-text-of-a-call">The whole text of a call</h2>
+<p>You can keep the whole text of the people that you name in <code>record_<wbr>text</code>, a list in the configuration of the gateway. It goes only to the receivers that you mark for text. The event of the call says with <code>text</code> that it follows, and either of the two can come first.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>event_<wbr>type</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>call_<wbr>text</code></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>call</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The <code>event_<wbr>id</code> that the event of the call has</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>model</code></td>
+<td data-label="Type">string or null</td>
+<td data-label="What it means">The model alias, as <code>result.<wbr>model</code> in the event of the call</td>
+<td data-label="When it is missing">Null when that is</td>
+</tr>
+<tr>
+<td data-label="Field"><code>endpoint</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The path that was called. It says how to read <code>request</code> and <code>response</code></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>identity</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means"><a href="#identity">Who called</a></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>session</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means"><a href="#the-session">Which calls belong together</a>, as in the event of the call</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>billing_<wbr>account</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The account that pays</td>
+<td data-label="When it is missing">Missing when the caller has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>account</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The provider account of the model</td>
+<td data-label="When it is missing">Missing when the model has none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>kept_<wbr>by</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the entry in <code>record_<wbr>text</code> that names this person. When several do, it is the first one</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>request</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The body of the request as the caller sent it, with the caller's name for the model</td>
+<td data-label="When it is missing">It can be missing when <code>reason</code> is <code>not_<wbr>saved</code>, <code>deleted</code> or <code>unreadable</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>history</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><a href="#what-the-gateway-added">What the gateway added to the request</a> from what it has stored</td>
+<td data-label="When it is missing">Missing when it added nothing, and as <code>request</code> is. It can also be missing with <code>busy</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>response</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The body of the answer as the caller got it. A stream has everything, including the pings and the error events of the gateway. An answer that the gateway withheld isn't here, only what the caller got instead</td>
+<td data-label="When it is missing">As <code>request</code>, and when <code>reason</code> is <code>outcome_<wbr>unknown</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>provider_<wbr>response</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The provider's own text when the caller got the words of the gateway instead: after a 429, 503 or 529 of the provider, or a limit that it reported inside a stream. Up to 64 KiB</td>
+<td data-label="When it is missing">Missing for any other answer, and as <code>request</code> is</td>
+</tr>
+<tr>
+<td data-label="Field"><code>incomplete</code></td>
+<td data-label="Type">boolean, only <code>true</code></td>
+<td data-label="What it means">Something is not here</td>
+<td data-label="When it is missing">Missing when everything is here</td>
+</tr>
+<tr>
+<td data-label="Field"><code>reason</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Why something is not here</td>
+<td data-label="When it is missing">Missing when <code>incomplete</code> is</td>
+</tr>
+</tbody>
+</table>
+<p>What <code>reason</code> says:</p>
+<ul>
+<li><code>broken_<wbr>off</code>: The provider broke off the answer, or the caller left. <code>response</code> has everything that the caller got. If the answer was a stream and is stored, the stored response has the same part, with the status <code>failed</code> or <code>cancelled</code>.</li>
+<li><code>too_<wbr>large</code>: The answer is longer than 32 MiB, or the text of the provider longer than 64 KiB. Their beginning is here.</li>
+<li><code>busy</code>: The gateway had no more room for the answer or for <code>history</code>. The beginning of the answer is here, and <code>history</code> is missing if there was no room for it.</li>
+<li><code>unreadable</code>: There is a list of hidden fields, and the gateway could not look for them everywhere, for example in an event of a stream that isn't JSON. Only what it could not read is missing, and that can be all of <code>request</code>, <code>history</code>, <code>response</code> or <code>provider_<wbr>response</code>.</li>
+<li><code>outcome_<wbr>unknown</code>: The gateway stopped before <a href="#a-call-without-an-outcome">the call ended</a>, or the call takes longer than an hour. <code>request</code> is here and no answer. The provider may have answered or not.</li>
+<li><code>not_<wbr>saved</code>: What is missing here is lost, and it doesn't come again. With an SQS queue, S3 didn't take it, or the gateway crashed before it was saved. Without a queue, you didn't take the text. In the <code>response</code> of a background response it can also be one generated image that somebody deleted right after the end. The rest is here then.</li>
+<li><code>deleted</code>: The text waited in S3 and isn't there any more. Usually you have had it already, under the same <code>event_<wbr>id</code>. Or it waited for longer than S3 keeps it.</li>
+</ul>
+<h3 id="what-the-gateway-added">What the gateway added</h3>
+<p>A request can be short, because the gateway has the rest. <code>request</code> is always what the caller sent, and <code>history</code> has what the gateway added to it. It is a JSON list of input and output items of the OpenAI API, in this order:</p>
+<ol>
+<li>The earlier turns, when the request names a <code>previous_<wbr>response_<wbr>id</code> or a <code>conversation</code>. The oldest is first.</li>
+<li>The items that the request names only by their IDs, in the order of the request. Each has the same <code>id</code> as in the request. With the approval of an MCP tool, the request for that approval is here too.</li>
+</ol>
+<p>About these items:</p>
+<ul>
+<li>They are here even when nobody kept the text of the earlier calls.</li>
+<li>They are as the caller knows them. The provider can get them in another form, or without some of them, such as the reasoning of another provider.</li>
+<li>What the caller never got isn't here, such as the results of a file search when nobody asked for them.</li>
+<li>A generated image is here with its length as its <code>result</code>, such as <code>[3000000 characters]</code>. The image itself is in the <code>response</code> of the call that made it. Only an image that the caller sent back in full is here as it came.</li>
+</ul>
+<h3 id="about-the-texts">About the texts</h3>
+<ul>
+<li><strong>They are strings, even when they are JSON.</strong> So you have the same characters that went over the wire. Bytes that are not UTF-8 become <code>U+FFFD</code>.</li>
+<li>The tokens for MCP servers are always hidden, and so are the fields that you list, even in streams. The rest has the same characters as before.</li>
+<li><strong>With an SQS queue, a text waits in S3 until you have it.</strong> After your 2xx the gateway deletes it there. Without a queue it waits only in the memory of the gateway. It is never in a queue or a table. The one exception is a background response that hasn't started yet: the store of the gateway, which has its input anyway, also has the request until then.</li>
+<li>A text that comes again has the same <code>event_<wbr>id</code>. If you have the text already and the second one is without it, keep the first.</li>
+<li><strong>One call can have two texts,</strong> with the same <code>call</code> and different <code>event_<wbr>id</code>s: first its request with the reason <code>outcome_<wbr>unknown</code>, and later the one that comes when the call has ended. This happens when a call takes longer than an hour, and sometimes after a crash. Normally the later one has everything that the first one has.</li>
+</ul>
 <h2 id="a-call-without-an-outcome">A call without an outcome</h2>
 <p>The gateway saves a note before it sends a call to the provider, and replaces it at the end with the event of the call. If the gateway stops in between, the note stays. After one hour it comes to you as an event with <code>event_<wbr>type</code> <code>outcome_<wbr>unknown</code>.</p>
 <p>It means that a call may have happened, with an unknown cost. The provider may have answered it, or never seen it. A call that takes longer than one hour also gives this event, and its own event follows. These events exist only with the outbox. Without it no event tells you about a call that was running when the gateway stopped, although its account can be charged the estimate. The one exception is <a href="#background-responses-that-did-not-run-to-their-end">a background response</a>. Its event comes a few minutes after its time limit, with or without the outbox, and takes the place of the note. With a time limit of about an hour, the note can still come first.</p>
@@ -983,6 +1176,12 @@
 <td data-label="When it is missing">Never</td>
 </tr>
 <tr>
+<td data-label="Field"><code>session</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means"><a href="#the-session">Which calls belong together</a>. With <code>source</code> <code>call</code> the ID is the <code>event_<wbr>id</code> of the call that began it</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
 <td data-label="Field"><code>billing_<wbr>account</code></td>
 <td data-label="Type">string or null</td>
 <td data-label="What it means">The account that pays</td>
@@ -1017,6 +1216,12 @@
 <td data-label="Type">list of strings</td>
 <td data-label="What it means">The guardrails that were to check the call</td>
 <td data-label="When it is missing">Missing when there were none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>text</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><a href="#whether-its-text-follows">The same values as in the event of a call</a>. After <code>follows</code> you get <a href="#the-whole-text-of-a-call">a <code>call_<wbr>text</code></a> with the request, or with the reason why it is missing</td>
+<td data-label="When it is missing">Never</td>
 </tr>
 </tbody>
 </table>
@@ -1218,6 +1423,124 @@
 <li><code>unreadable</code>: the request had a part that can't be read, such as an image.</li>
 <li><code>unsupported_<wbr>api</code>: guardrails don't check Realtime, batches, images, audio, embeddings, reranking, moderations or Triton.</li>
 </ul>
+<h2 id="whose-text-is-kept">Whose text is kept</h2>
+<p>This event says whose text you keep, and which receivers get it. The gateway sends it when it starts and when somebody changes the list or <code>required</code>. It goes to every receiver, also to one that gets no text, so nobody can switch this off in secret.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it means</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Field"><code>event_<wbr>type</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>audit_<wbr>settings</code></td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>record_<wbr>text</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">The part <code>record_<wbr>text</code> of the configuration. It holds from <code>timestamp</code> on</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>record_<wbr>text.<wbr>people</code></td>
+<td data-label="Type">list of objects</td>
+<td data-label="What it means">The entries of the list, in their order. Empty when nobody's text is kept</td>
+<td data-label="When it is missing">Never, inside <code>record_<wbr>text</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>record_<wbr>text.<wbr>people[].<wbr>name</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the entry. A text that is kept because of it has it as <code>kept_<wbr>by</code></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>record_<wbr>text.<wbr>people[].<wbr>issuer</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Who issues the tokens of these people</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>record_<wbr>text.<wbr>people[].<wbr>subjects</code>, <code>record_<wbr>text.<wbr>people[].<wbr>endpoints</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">The people and the paths. <code>*</code> stands for all</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>record_<wbr>text.<wbr>people[].<wbr>groups</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">Only people in one of these groups</td>
+<td data-label="When it is missing">Missing when the entry has no such condition</td>
+</tr>
+<tr>
+<td data-label="Field"><code>record_<wbr>text.<wbr>people[].<wbr>actors</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">Only calls that one of these systems makes for the person</td>
+<td data-label="When it is missing">Missing when the entry has no such condition</td>
+</tr>
+<tr>
+<td data-label="Field"><code>record_<wbr>text.<wbr>required</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when a call of these people is refused if its request can't be saved</td>
+<td data-label="When it is missing">Never, inside <code>record_<wbr>text</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>configuration</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">Which configuration says so. It has one of the two fields below</td>
+<td data-label="When it is missing">Missing with the one shared key, because then there is none</td>
+</tr>
+<tr>
+<td data-label="Field"><code>configuration.<wbr>version</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The version of a shared configuration. The management service knows who published it</td>
+<td data-label="When it is missing">Missing when the configuration is a file or a setting of the gateway</td>
+</tr>
+<tr>
+<td data-label="Field"><code>configuration.<wbr>checksum</code></td>
+<td data-label="Type">string, 64 characters</td>
+<td data-label="What it means">The SHA-256 of the file or the setting, as <code>sha256sum</code> shows it</td>
+<td data-label="When it is missing">Missing when there is a version</td>
+</tr>
+<tr>
+<td data-label="Field"><code>receivers</code></td>
+<td data-label="Type">list of objects</td>
+<td data-label="What it means">Everybody who gets events from this gateway</td>
+<td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>receivers[].<wbr>name</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the receiver</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>receivers[].<wbr>host</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The host in its address. The rest of the address isn't here</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>receivers[].<wbr>text</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">Whether it gets the text of the people in the list</td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not every one of these events is a change.</strong> Each gateway sends its own, with its own <code>event_<wbr>id</code>: several gateways tell you about one change several times, and each one that starts tells you what holds now. So compare <code>record_<wbr>text</code> and <code>receivers</code> with the event before, in the order of <code>timestamp</code>:</p>
+<ul>
+<li><strong>Both are the same:</strong> nothing changed, also if the version is another one. Each publication has a new version, and most change something else.</li>
+<li><strong>One of them is different:</strong> somebody changed it. <code>configuration</code> says with which version. The events of the other gateways about this change have the same version.</li>
+</ul>
+<p>While a deployment replaces the gateways, old and new ones run side by side. An old one that starts again in that time tells you the old settings once more.</p>
+<p>No event comes for a new version that leaves <code>record_<wbr>text</code> as it is, and none for a version that the gateway refuses.</p>
+<p>With a queue, this event waits for you like any other. Without one, you miss it if you are down for all three tries. The next one comes when a gateway starts or <code>record_<wbr>text</code> changes.</p>
 <h2 id="identity">Identity</h2>
 <p><code>identity</code> is the same object in each kind of event that has it.</p>
 <table>
@@ -1269,7 +1592,7 @@
 </tbody>
 </table>
 <h2 id="events-that-belong-together">Events that belong together</h2>
-<p><strong>One call.</strong> The <code>event_<wbr>id</code> of a call is also in the other events about it, as <code>exchange_<wbr>id</code>:</p>
+<p><strong>One call.</strong> The <code>event_<wbr>id</code> of a call is also in the other events about it, as <code>exchange_<wbr>id</code> or <code>call</code>:</p>
 <table>
 <thead>
 <tr>
@@ -1283,6 +1606,10 @@
 <td data-label="What it has"><code>event_<wbr>id</code></td>
 </tr>
 <tr>
+<td data-label="Event">Its whole text</td>
+<td data-label="What it has"><code>call</code> is the <code>event_<wbr>id</code> of the call. Its own <code>event_<wbr>id</code> is the same with <code>-text</code> at the end, or with <code>-pending-text</code> when its reason is <code>outcome_<wbr>unknown</code></td>
+</tr>
+<tr>
 <td data-label="Event">A call without an outcome</td>
 <td data-label="What it has"><code>exchange_<wbr>id</code> is the <code>event_<wbr>id</code> of the call. Its own <code>event_<wbr>id</code> is the same with <code>-pending</code> at the end</td>
 </tr>
@@ -1292,8 +1619,9 @@
 </tr>
 </tbody>
 </table>
-<p>If a call without an outcome gets its own event later, use that one, because it has the cost. If a name in <code>guardrails_<wbr>due</code> never gets a result, the check was lost, for example because the gateway stopped.</p>
-<p>The two events of a batch or a background response have different IDs. <code>result.<wbr>batch_<wbr>id</code> names the batch in the second one.</p>
+<p>If a call without an outcome gets its own event later, use that one, because it has the cost. If a name in <code>guardrails_<wbr>due</code> never gets a result, the check was lost, for example because the gateway stopped. It is the same with <code>text</code>: <code>follows</code> with nothing after it is a gap too.</p>
+<p>The two events of a batch or a background response have different IDs. <code>result.<wbr>batch_<wbr>id</code> names the batch in the second one. The two of a background response have the same <code>session</code>.</p>
+<p><strong>One session.</strong> Take the calls with the same <code>identity.<wbr>iss</code>, <code>identity.<wbr>sub</code> and <code>session.<wbr>id</code>, in the order of <code>timestamp</code>. To read only the main work of a coding agent, leave out those with a <code>session.<wbr>agent</code>.</p>
 <p><strong>One budget warning.</strong> The same warning comes twice: in an event of its own, and in <code>budget_<wbr>notifications</code> of the call that passed the mark. The two events have different IDs, so <code>event_<wbr>id</code> doesn't show it. <code>notification_<wbr>id</code> is the same in both. Keep the ones that you have seen, and count each one once. The event of its own always comes, with two exceptions for a gateway without DynamoDB: it stops while its disk fails, or its machine crashes within about a second. The event of the call can lack the warning, for example when the gateway stopped before the call ended.</p>
 <h2 id="when-the-format-changes">When the format changes</h2>
 <table>
@@ -1325,7 +1653,7 @@
 <li><strong>Save the event first, then answer 2xx.</strong> Oxifrost forgets an event when it gets a 2xx. An event that you lose after that is gone.</li>
 <li><strong>Drop an <code>event_<wbr>id</code> that you already have,</strong> and answer 2xx again. The same event can come more than once, for example when your answer got lost. The one exception is <a href="#background-responses-that-did-not-run-to-their-end">a lost run</a>: there the event with a status replaces the one without.</li>
 <li><strong>Expect events in any order.</strong> The result of a guardrail can come before the call that it is about, and an event that had to wait comes after newer ones. <code>timestamp</code> and <code>microsecond</code> have the time.</li>
-<li><strong>Answer within four seconds.</strong> Convert and index the event after the answer.</li>
+<li><strong>Answer within four seconds.</strong> Convert and index the event after the answer. For a <code>call_<wbr>text</code> you have 60 seconds.</li>
 </ol>
 <p>What happens after each answer depends on how the gateway sends events. It concerns only the receiver that gave the answer:</p>
 <table>
@@ -1366,11 +1694,13 @@
 </table>
 <ul>
 <li>With a queue, a budget warning is like any other event. Without one it comes again after 30 seconds, then after longer waits of up to 16 minutes, until you answer 2xx. It then has the header <code>Idempotency-Key</code> with its <code>event_<wbr>id</code>, and you have five seconds to answer.</li>
+<li>The texts have a queue of their own. If you take none of them, your other events still come as before.</li>
+<li>Without a queue, a <code>call_<wbr>text</code> event that you didn't take is lost. Oxifrost then tries to send you the same event without the text, with <code>reason</code> <code>not_<wbr>saved</code>.</li>
 <li>Oxifrost follows no redirects.</li>
-<li>An event has at most 1 MiB with a queue, and at most 384 KiB with the outbox. The gateway shortens the text of the call to fit, and then <code>request_<wbr>truncated</code> or <code>response_<wbr>truncated</code> is true. Without a queue, only the size of the text that you set limits it. With the largest size an event can have 25 MiB, because JSON needs up to six bytes for one byte of text.</li>
+<li>An event has at most 1 MiB with a queue, and at most 384 KiB with the outbox. Nothing in it is cut to fit, and usually it has a few KiB. <strong>A <code>call_<wbr>text</code> event can be much larger:</strong> up to 80 MiB, and 128 MiB with the highest request limit. <code>Content-Length</code> says it before.</li>
 </ul>
 <h3 id="when-you-are-down">When you are down</h3>
-<p>With a queue, your events wait while you are down, and all of them come when you are back. The gateway tries with single events until you take one. After your first 2xx everything that waited comes, soon up to 20 events at the same time from each gateway. Other receivers aren't affected.</p>
+<p>With a queue, your events wait while you are down, and all of them come when you are back. The gateway tries with single events until you take one. After your first 2xx everything that waited comes, soon up to 20 events at the same time from each gateway. Other receivers aren't affected. Of the texts, up to 8 come at the same time from each gateway.</p>
 <p><strong>If you are only too slow, answer 429 or 503.</strong> Each such answer makes the gateway send fewer events at the same time, and each 2xx lets it send more. The event comes again, each time after a longer pause. None is lost as long as you take events faster than new ones come.</p>
 <p><strong>So answer 400, 413 or 422 only when you can never take the event,</strong> and never because your own database is gone. Those events don't come again by themselves. The operator of the gateway has to look at the dead letters and send them again.</p>
 <p><strong>An event that always fails goes to your dead letters,</strong> even when you answer it with 429 or 503, or not in time. The gateway sees that you take the others and not this one. If you often fail with the others too, the event gets more tries, and while you take none its tries don't count. In the last four hours before the queue deletes it, one more failure is enough if you took another event while this one waited. So good events can go there too when you are too slow for almost seven days.</p>
@@ -1389,7 +1719,7 @@
 </tr>
 <tr>
 <td data-label="Where it waits">In your dead letters, because you can't take it or were too slow for almost seven days</td>
-<td data-label="How long, with the AWS template">14 days. Then SQS deletes it for good</td>
+<td data-label="How long, with the AWS template">14 days. Then SQS deletes it for good. A text has 7 days there</td>
 </tr>
 <tr>
 <td data-label="Where it waits">In the outbox, because your queue can't be reached</td>
@@ -1412,7 +1742,7 @@ curl -X POST http://127.0.0.1:9000/audit \
   -H &quot;Authorization: Bearer $KEY&quot; -H &quot;Content-Type: application/json&quot; \
   --data-binary @call-worked.json
 </code></pre>
-<p>The people, keys and accounts in them are made up, and the provider is a stand-in. IDs, times and durations are replaced by fixed ones. The same ID has the same replacement in every sample, so the samples belong together: <code>guardrail-result.<wbr>json</code> is about the call in <code>call-worked.<wbr>json</code>, and the warning in <code>budget-warning.<wbr>json</code> is also in that call.</p>
+<p>The people, keys and accounts in them are made up, and the provider is a stand-in. IDs, times and durations are replaced by fixed ones. The same ID has the same replacement in every sample, so the samples belong together: <code>guardrail-result.<wbr>json</code> is about the call in <code>call-worked.<wbr>json</code>, <code>call-text.<wbr>json</code> has the text of that call, and the warning in <code>budget-warning.<wbr>json</code> is also in it. <code>call-text-without-outcome.<wbr>json</code> has the request of the call in <code>outcome-unknown.<wbr>json</code>. <code>settings-nobody.<wbr>json</code> comes after <code>settings-listed.<wbr>json</code>, from the same gateway.</p>
 <p>A test makes them again for each change of the gateway. It fails when an event has other fields or types than its sample. It also fails when this page leaves out a field of a sample, gives it another type, or says &quot;never missing&quot; about one that is missing.</p>
 </article>
 </main>
