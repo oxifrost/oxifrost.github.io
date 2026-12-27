@@ -293,7 +293,7 @@
 <tr>
 <td data-label="Field"><code>provider_<wbr>error.<wbr>status</code></td>
 <td data-label="Type">integer</td>
-<td data-label="What it means">The HTTP status of the provider. 200 when it reported the error inside a stream</td>
+<td data-label="What it means">The HTTP status of the provider. 200 when the error was inside the answer: a limit, or a refusal that costs nothing</td>
 <td data-label="When it is missing">Never, inside <code>provider_<wbr>error</code></td>
 </tr>
 <tr>
@@ -500,7 +500,7 @@
 <tr>
 <td data-label="Field"><code>cost_<wbr>nanos</code></td>
 <td data-label="Type">integer or null, nano-USD</td>
-<td data-label="What it means">What the usage of the call costs. 0 for a call that costs nothing by itself, also for a model without a price: one that no provider got or that the provider rejected, a token count, an answer that the gateway gives by itself, such as a stored response or the start of a background response, a call about files and batches, and the end of a batch without an answered record. The run of a background response and the end of a batch have the cost, in events of their own. A batch of <code>/bedrock/v1/batches</code> has it when it is created</td>
+<td data-label="What it means">What the usage of the call costs. 0 for a call that costs nothing by itself, also for a model without a price: one that no provider got or that the provider rejected, also inside a 200, a token count, an answer that the gateway gives by itself, such as a stored response or the start of a background response, a call about files and batches, and the end of a batch without an answered record. The run of a background response and the end of a batch have the cost, in events of their own. A batch of <code>/bedrock/v1/batches</code> has it when it is created</td>
 <td data-label="When it is missing">Null when nobody knows the cost: the model has no price, or the bill is not known, and then <code>charge_<wbr>basis</code> says why, and what was charged. If the known part of such a bill was charged, this is that part. Also null when the call was refused before the gateway held anything, and when <code>/v1/batches</code> answered with an error although there may be a new batch</td>
 </tr>
 <tr>
