@@ -5,6 +5,9 @@
   "event_id": "00000000-0000-4000-8000-000000000034",
   "event_type": "audit_settings",
   "format": 1,
+  "hits": {
+    "company": 0.6
+  },
   "microsecond": 250000,
   "receivers": [
     {
@@ -45,6 +48,17 @@
         "name": "trading",
         "subjects": [
           "*"
+        ]
+      },
+      {
+        "endpoints": [
+          "*"
+        ],
+        "issuer": "corp",
+        "name": "after-a-hit",
+        "on_hit": true,
+        "subjects": [
+          "ivy"
         ]
       }
     ],

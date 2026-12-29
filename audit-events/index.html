@@ -35,6 +35,7 @@
 <ul>
 <li><a href="#fields-of-every-event">Fields of every event</a></li>
 <li><a href="#the-event-of-a-call">The event of a call</a></li>
+<li><a href="#a-call-that-a-crash-has-cut">A call that a crash has cut</a></li>
 <li><a href="#the-whole-text-of-a-call">The whole text of a call</a></li>
 <li><a href="#a-call-without-an-outcome">A call without an outcome</a></li>
 <li><a href="#a-budget-warning">A budget warning</a></li>
@@ -71,12 +72,12 @@
 <td data-label="Kind of event"><a href="#the-whole-text-of-a-call">The whole text of a call</a></td>
 <td data-label="Its event_type"><code>call_<wbr>text</code></td>
 <td data-label="When Oxifrost sends it">After a call of a person whose text you keep</td>
-<td data-label="Samples"><a href="call-text.json">whole</a>, <a href="call-text-broken-off.json">broken off by the provider</a>, <a href="call-text-previous-response.json">after an earlier response</a>, <a href="call-text-conversation.json">in a Conversation</a>, <a href="call-text-reference.json">with an earlier answer by its ID</a>, <a href="call-text-without-outcome.json">of a call that never ended</a></td>
+<td data-label="Samples"><a href="call-text.json">whole</a>, <a href="call-text-broken-off.json">broken off by the provider</a>, <a href="call-text-previous-response.json">after an earlier response</a>, <a href="call-text-conversation.json">in a Conversation</a>, <a href="call-text-reference.json">with an earlier answer by its ID</a>, <a href="call-text-without-outcome.json">of a call that never ended</a>, <a href="call-text-on-a-hit.json">only after a hit</a></td>
 </tr>
 <tr>
 <td data-label="Kind of event"><a href="#a-call-without-an-outcome">A call without an outcome</a></td>
 <td data-label="Its event_type"><code>outcome_<wbr>unknown</code></td>
-<td data-label="When Oxifrost sends it">One hour after a call began, if the gateway never saved how it ended</td>
+<td data-label="When Oxifrost sends it">Only with the outbox: one hour after a call began, if the gateway never saved how it ended</td>
 <td data-label="Samples"><a href="outcome-unknown.json">after a crash</a></td>
 </tr>
 <tr>
@@ -94,7 +95,7 @@
 <tr>
 <td data-label="Kind of event"><a href="#whose-text-is-kept">Whose text is kept</a></td>
 <td data-label="Its event_type"><code>audit_<wbr>settings</code></td>
-<td data-label="When Oxifrost sends it">When the gateway starts, and when somebody changes whose text you keep</td>
+<td data-label="When Oxifrost sends it">When the gateway starts, and when somebody changes whose text you keep or what counts as a hit</td>
 <td data-label="Samples"><a href="settings-listed.json">somebody's</a>, <a href="settings-nobody.json">nobody's any more</a></td>
 </tr>
 </tbody>
@@ -103,9 +104,10 @@
 <p>These have no event:</p>
 <ul>
 <li>Health checks.</li>
+<li>On a WebSocket for Responses: a warm-up that worked, a message that is no request, and a request that still waits when the WebSocket ends.</li>
 <li>A request that the gateway turned away because too many events were waiting, or because it was about to stop.</li>
 <li>A call that came while the gateway couldn't reach the table of the outbox, which saves each event in DynamoDB before it goes to the queues. The caller got 503 <code>Audit store unavailable</code>, and no provider was called.</li>
-<li>A call whose event the queue didn't take. This can happen when a gateway uses SQS without the outbox. The caller got 503 <code>Audit queue unavailable</code> or an answer that broke off, but <strong>the provider may have answered, and the account may have been charged</strong>.</li>
+<li>A call whose event the queue didn't take. This can happen when a gateway uses SQS without the outbox. The caller got 503 <code>Audit queue unavailable</code>, an answer that broke off, or an <code>error</code> on a WebSocket for Responses, but <strong>the provider may have answered, and the account may have been charged</strong>.</li>
 </ul>
 <p>In the tables, a dot goes into an object, <code>[]</code> stands for each entry of a list, and <code>.*</code> for names that are not fixed. Money is in nano-USD: 1,000,000,000 is one US dollar. All sizes are in bytes and all numbers are integers, unless the table says &quot;number&quot;.</p>
 <h2 id="fields-of-every-event">Fields of every event</h2>
@@ -134,7 +136,7 @@
 <tr>
 <td data-label="Field"><code>timestamp</code></td>
 <td data-label="Type">integer, seconds since 1970 (UTC)</td>
-<td data-label="What it means">When the gateway made the event. For a call that is its end, and for a call without an outcome its beginning</td>
+<td data-label="What it means">When the gateway made the event. For a call that is its end. For a call without an outcome, and for one <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>, it is its beginning</td>
 <td data-label="When it is missing">Never</td>
 </tr>
 <tr>
@@ -226,7 +228,7 @@
 <tr>
 <td data-label="Field"><code>provider_<wbr>request_<wbr>id</code></td>
 <td data-label="Type">string or null</td>
-<td data-label="What it means">The ID that the provider gave the call. Quote it when you contact the provider's support</td>
+<td data-label="What it means">The ID that the provider gave the call. Quote it when you contact the provider's support. OpenAI gives one to a whole WebSocket, so all responses on the same one share it</td>
 <td data-label="When it is missing">Null when the provider sent none</td>
 </tr>
 </tbody>
@@ -257,20 +259,20 @@
 <tr>
 <td data-label="Field"><code>result.<wbr>status</code></td>
 <td data-label="Type">integer or null</td>
-<td data-label="What it means">The HTTP status that the caller got. 101 is a Realtime session. For the run of a background response it is the one that a caller who waits would have got. The line on stdout and the exported span have the same status</td>
-<td data-label="When it is missing">Null when the caller left before there was one, and for a background response whose run was lost</td>
+<td data-label="What it means">The HTTP status that the caller got. 101 is a Realtime session. On a WebSocket for Responses it is what the same request gets over HTTP. It is 413 or 503 when the WebSocket closed because a request was too large or found no room. For the run of a background response it is the one that a caller who waits would have got. The line on stdout and the exported span have the same status</td>
+<td data-label="When it is missing">Null when the caller left before there was one, for a background response whose run was lost, for a batch that was never sent (<code>NotSent</code>), and for a call <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a></td>
 </tr>
 <tr>
 <td data-label="Field"><code>result.<wbr>elapsed_<wbr>ms</code></td>
 <td data-label="Type">integer, milliseconds</td>
 <td data-label="What it means">The time from the request to the end of the answer</td>
-<td data-label="When it is missing">Missing for a classifier's call, for the run of a background response and for the end of a batch</td>
+<td data-label="When it is missing">Missing for a classifier's call, for the run of a background response, for the end of a batch and for a call that a crash has cut</td>
 </tr>
 <tr>
 <td data-label="Field"><code>result.<wbr>error</code></td>
 <td data-label="Type">string or null</td>
-<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. When a stream breaks off, <code>ReadError</code> says that the provider ended it, and <code>ConnectionClosed</code> that the caller left. Two others say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started. <code>OutcomeUnknown</code> is for <a href="#background-responses-that-did-not-run-to-their-end">a background response whose run was lost</a></td>
-<td data-label="When it is missing">Null when nothing broke the call. That includes a call that the gateway refused, such as with a 429 for a limit. Missing for a classifier's call and for the end of a batch</td>
+<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. When a stream breaks off, <code>ReadError</code> says that the provider ended it, and <code>ConnectionClosed</code> that the caller left. On a WebSocket for Responses <code>ConnectionClosed</code> can also mean that the provider kept its stream open for more than a second after the last event. The caller has all that the provider said then. If <code>settlement_<wbr>failed</code> is true too, it can have got an <code>error</code> instead, or a close with 1011 after the answer. Two others say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started. On a WebSocket <code>AnswerCutOff</code> can also mean that the last message came and the gateway then closed the WebSocket with 1011. <code>OutcomeUnknown</code> is for <a href="#background-responses-that-did-not-run-to-their-end">a background response whose run was lost</a>, and for a call <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>. <code>NotSent</code> is for a batch that the gateway gave up before the provider got it. It costs nothing, and the caller finds no such batch any more</td>
+<td data-label="When it is missing">Null when nothing broke the call. That includes a call that the gateway refused, such as with a 429 for a limit. Missing for a classifier's call, and for the end of a batch that the provider got</td>
 </tr>
 <tr>
 <td data-label="Field"><code>result.<wbr>reason</code></td>
@@ -391,7 +393,7 @@
 <tr>
 <td data-label="Field"><code>reserved</code></td>
 <td data-label="Type">integer or null</td>
-<td data-label="What it means">The tokens that the gateway held for the call before it began</td>
+<td data-label="What it means">The tokens that the gateway held for the call before it began. For a call in a grant they are a whole slot, which can be more than the call's own estimate. Without a bill the limit is charged that estimate, or with <code>no_<wbr>price</code> the known tokens if they are more</td>
 <td data-label="When it is missing">Null when no limit of tokens or requests covers the call, even if it has a budget in money, when the call was refused before the gateway held anything, and at the end of a batch. 0 when the limits count only requests, when the call takes no tokens, such as one about files, and when a budget in money covers the call too and the model has the setting <code>zero_<wbr>estimate</code>, which then holds nothing in advance</td>
 </tr>
 <tr>
@@ -506,7 +508,7 @@
 <tr>
 <td data-label="Field"><code>charge_<wbr>basis</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>highest_<wbr>bill</code>: the same, but the provider didn't say which tokens came from the cache or went into it. The amount is the most that fits its counts, so the real cost can be lower. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>, or <code>reserved_<wbr>nanos</code> when the event has a <code>grant</code>. With <code>no_<wbr>price</code>, and with <code>no_<wbr>usage</code> for a Realtime session, it is <code>cost_<wbr>nanos</code> if that isn't null. For a model without a price, all amounts are null except a <code>cost_<wbr>nanos</code> of 0. It can still have a limit of tokens or requests</td>
+<td data-label="What it means"><code>bill</code>: the usage is known, and the account was charged <code>cost_<wbr>nanos</code>. <code>highest_<wbr>bill</code>: the same, but the provider didn't say which tokens came from the cache or went into it. The amount is the most that fits its counts, so the real cost can be lower. <code>no_<wbr>usage</code>, <code>no_<wbr>price</code> or <code>zero_<wbr>tokens</code>: the bill was not known, and the account was charged <code>estimated_<wbr>nanos</code>. With <code>no_<wbr>price</code>, and with <code>no_<wbr>usage</code> for a Realtime session, it is <code>cost_<wbr>nanos</code> if that isn't null. For a model without a price, all amounts are null except a <code>cost_<wbr>nanos</code> of 0. It can still have a limit of tokens or requests</td>
 <td data-label="When it is missing">Missing when neither a price nor a limit covers the call, unless <code>cost_<wbr>nanos</code> is 0. Also missing when the call was refused before the gateway held anything, and when <code>/v1/batches</code> answered with an error although there may be a new batch</td>
 </tr>
 <tr>
@@ -644,7 +646,7 @@
 <tr>
 <td data-label="Field"><code>reserved_<wbr>nanos</code></td>
 <td data-label="Type">integer or null, nano-USD</td>
-<td data-label="What it means">The money that the gateway held for the call before it began. 0 when the model has the setting <code>zero_<wbr>estimate</code>, which holds nothing in advance</td>
+<td data-label="What it means">The money that the gateway held for the call before it began. For a call in a grant it is a whole slot, which can be more than <code>estimated_<wbr>nanos</code>. 0 when the model has the setting <code>zero_<wbr>estimate</code>, which holds nothing in advance</td>
 <td data-label="When it is missing">Null when <code>estimated_<wbr>nanos</code> is, and when no budget covers the call</td>
 </tr>
 <tr>
@@ -674,7 +676,7 @@
 <tr>
 <td data-label="Field"><code>settlement_<wbr>failed</code></td>
 <td data-label="Type">boolean</td>
-<td data-label="What it means">True when the gateway could not correct the budget at the end of the call. The budget may still have the amount that was held. After a free call that the account of a person pays, the budget is right, and only the receipt is missing. It doesn't say whether the caller got the answer: <code>result.<wbr>error</code> does. After a failed disk, a gateway without DynamoDB has <code>cost_<wbr>nanos</code> in the budget as soon as the disk works again. If it stops before that, the next start charges <code>estimated_<wbr>nanos</code> instead</td>
+<td data-label="What it means">True when the gateway could not correct the budget at the end of the call. The budget may still have the amount that was held. After a free call that the account of a person pays, the budget is right, and only the receipt is missing. It doesn't say whether the caller got the answer: <code>result.<wbr>error</code> does. After a failed disk, a gateway without DynamoDB sends this event when the disk works again, and by then the budget has <code>cost_<wbr>nanos</code></td>
 <td data-label="When it is missing">Never</td>
 </tr>
 <tr>
@@ -841,9 +843,11 @@
 <p>What <code>text</code> says:</p>
 <ul>
 <li><code>follows</code>: A <code>call_<wbr>text</code> event comes. <strong>If it never does, the text is lost.</strong> That happens without a queue when the gateway stops before it has sent the text, or when the receiver takes neither the text nor the note that it is lost. With a queue it can happen when the gateway crashes right after the call, and with the outbox only in the first milliseconds.</li>
+<li><code>on_<wbr>hit</code>: The text is kept only if a guardrail finds something, and that wasn't decided yet. After a hit a <code>call_<wbr>text</code> comes. Otherwise nothing comes, and that is no gap. The <a href="#the-result-of-a-guardrail">results</a> of the guardrails in <code>guardrails_<wbr>due</code> say which of the two it is: one with <code>&quot;hit&quot;: true</code> and no <code>call_<wbr>text</code> means that the text is lost.</li>
+<li><code>no_<wbr>guardrail</code>: The text would have been kept only after a hit, but no guardrail with a number checks this call. So nothing is kept.</li>
 <li><code>not_<wbr>listed</code>: The configuration doesn't name this person. It is the same when the gateway didn't recognize the caller, when the token was revoked, and always with the one shared key of a gateway.</li>
 <li><code>not_<wbr>sent</code>: No provider got the request: the gateway refused it, or answered it by itself, such as the list of models or a stored response. The start of a background response also has this value, because its text comes <a href="#realtime-sessions-batches-and-background-responses">when it ends</a>. One that never ran has it in both events.</li>
-<li><code>not_<wbr>saved</code>: The text is lost. That can only happen to a background response: when its gateway stops <a href="#background-responses-that-did-not-run-to-their-end">during the run</a> and there is no outbox, or when the request has more than 7.9 MiB and the gateway that took it stops before the run begins. Another gateway then runs it without the text.</li>
+<li><code>not_<wbr>saved</code>: The text is lost. Without a table, that is so for a call <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>. With one it can happen to a background response: when its gateway stops <a href="#background-responses-that-did-not-run-to-their-end">during the run</a> and there is no outbox, or when the request has more than 7.9 MiB and the gateway that took it stops before the run begins. Another gateway then runs it without the text. With an SQS queue also a call whose text waits for a hit says this, when S3 has not taken its request for any receiver by the end of the call. Then no <code>call_<wbr>text</code> comes, also not after a hit.</li>
 <li><code>token_<wbr>count</code>: The call only counts tokens.</li>
 <li><code>unsupported_<wbr>api</code>: The text of this API isn't kept. It is kept for Chat Completions, Responses with compaction, and Messages.</li>
 <li><code>busy</code>: The texts of other calls took all the room in the memory of the gateway.</li>
@@ -851,7 +855,7 @@
 </ul>
 <h3 id="realtime-sessions-batches-and-background-responses">Realtime sessions, batches and background responses</h3>
 <p>A Realtime session is one call with one event at its end. Creating a batch gives one event, and its end gives another one with the usage and the cost. It is the same with a background response. Each request for the state of either is a call of its own, and costs nothing. A batch of <code>/bedrock/v1/batches</code> has only the first event: its records are charged when it is created.</p>
-<p>A background response has its text once, when it ends, whichever gateway runs it. The event of its start says <code>not_<wbr>sent</code>, and the one of its run says <code>follows</code>. Both have the same <code>session</code>. Reading the response again sends no new text.</p>
+<p>A background response has its text once, when it ends, whichever gateway runs it. The event of its start says <code>not_<wbr>sent</code>, and the one of its run says <code>follows</code>, or <code>on_<wbr>hit</code> when a guardrail has to find something first. Both have the same <code>session</code>. Reading the response again sends no new text.</p>
 <p><code>response</code> is what everybody gets who asks for the background response after its end. If the provider breaks off, that is a response with the status <code>failed</code>. If somebody cancels it, that is the <code>cancelled</code> response, without what the provider still said. If somebody deletes it before its end, there is nothing to get. <code>response</code> is then empty, and the reason is <code>broken_<wbr>off</code>.</p>
 <table>
 <thead>
@@ -1003,12 +1007,64 @@
 <p><code>session</code> is the one of the event that handed the response in. <code>text</code> says what is with <a href="#whether-its-text-follows">the whole text</a>:</p>
 <ul>
 <li><code>not_<wbr>sent</code>: No provider got the text, because there was no run.</li>
-<li><code>not_<wbr>saved</code>: The run was lost, and the text with it.</li>
+<li><code>not_<wbr>saved</code>: The run was lost, and the text with it. A text that waited for a hit is always lost then, because nobody decides about it any more.</li>
+<li><code>no_<wbr>guardrail</code>: The run was lost, and nobody would have got its text, because it is kept only after a hit and no guardrail with a number is due.</li>
 <li><code>follows</code> for a lost run: The gateway has a queue and the outbox, so the request is safe. It comes without an answer, with the reason <code>outcome_<wbr>unknown</code>.</li>
-<li><code>follows</code> without a run: The model has <a href="#guardrails">a Bedrock policy</a>, so AWS had the text already when the response was handed in. <code>response</code> is then the failed response that everybody gets who asks for it.</li>
+<li><code>follows</code> without a run: The model has <a href="#guardrails">a Bedrock policy</a>, so AWS had the text already when the response was handed in. A text that is kept only after a hit says <code>not_<wbr>sent</code> here, and nobody gets it. <code>response</code> is then the failed response that everybody gets who asks for it.</li>
 </ul>
 <p>For a lost run, <code>charge_<wbr>basis</code> is usually <code>no_<wbr>usage</code>, and the account is charged <code>estimated_<wbr>nanos</code>. If the bill was already saved, it is <code>bill</code>, also where the call itself would have had <code>highest_<wbr>bill</code>, because the budget only has the amount. The event has no amounts when no budget covers the call, when a grant paid for it, when a personal account paid and has left the settings since, and when the gateway can't read the budget. <code>target</code>, <code>rates</code> and <code>reserved_<wbr>nanos</code> are always null, and <code>guardrails_<wbr>due</code> has the guardrails of the settings at that moment. The event has the ID that the one of the run would have had. So both can come with the same <code>event_<wbr>id</code>: when a gateway sent that one, and stopped or lost the table before it could save the end, or when it stood still for minutes and then went on. Keep the one with a status.</p>
-<p>A response that its caller cancels or deletes has no second event when it never ran, and when its run was lost. Without DynamoDB, the responses that wait or run are gone when the gateway stops, and nobody sends an event about them.</p>
+<p>A response that its caller cancels or deletes has no second event when it never ran, and when its run was lost. Without DynamoDB, the responses that wait or run are gone when the gateway stops. One that ran has <a href="#a-call-that-a-crash-has-cut">an event after the next start</a>, in this form. Nobody sends an event about one that waited, because no provider had it.</p>
+<h2 id="a-call-that-a-crash-has-cut">A call that a crash has cut</h2>
+<p><strong>A gateway without a table tells you about each call that was open when it crashed.</strong> So does one that stopped while its disk failed, about each call whose event was still in its memory. The event comes after the next start, and it is an event of a call like any other, with the <code>event_<wbr>id</code> that the call had from its beginning. Nobody can say any more how the call ended, so no other event follows. This needs the ledger folder. With the one shared key of a gateway there is none, and such a call has no event.</p>
+<p>The event knows who called and what the call was charged:</p>
+<ul>
+<li><code>timestamp</code>, <code>microsecond</code>: When the call began. The budget of that week pays for it. Only a call from the last five minutes before a new week can count in the new one.</li>
+<li><code>result</code>: The model, <code>status</code> null and <code>error</code> <code>OutcomeUnknown</code>. For a background response also <code>background</code> and <code>reason</code>, for a batch <code>batch_<wbr>id</code>, and for the call of a check <code>guardrail</code>.</li>
+<li><code>identity</code>, <code>billing_<wbr>account</code>, <code>budget_<wbr>path</code>, <code>provider_<wbr>account</code>, <code>endpoint</code>, <code>session</code>, <code>request_<wbr>bytes</code>: The same as in any event of a call.</li>
+<li><code>cost_<wbr>nanos</code>, <code>estimated_<wbr>nanos</code>, <code>charge_<wbr>basis</code>: <a href="#what-a-cut-call-was-charged">What the ledger has charged</a>.</li>
+<li><code>guardrails_<wbr>due</code>: The guardrails that were to check the call. It is missing when the call was never sent.</li>
+<li><code>text</code>: <code>not_<wbr>saved</code> if you would have got the text, or could have got it after a hit. It is lost. Otherwise the same as in any event of a call.</li>
+<li><code>tokens</code>, <code>usage</code>, <code>target</code>, <code>rates</code>, <code>reserved</code>, <code>reserved_<wbr>nanos</code>, <code>provider_<wbr>request_<wbr>id</code>: Always null, because nobody knows them any more.</li>
+</ul>
+<h3 id="what-a-cut-call-was-charged">What a cut call was charged</h3>
+<table>
+<thead>
+<tr>
+<th>What the ledger folder had</th>
+<th><code>cost_<wbr>nanos</code></th>
+<th><code>estimated_<wbr>nanos</code></th>
+<th><code>charge_<wbr>basis</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="What the ledger folder had">The bill</td>
+<td data-label="cost_nanos">The bill</td>
+<td data-label="estimated_nanos">null</td>
+<td data-label="charge_basis"><code>bill</code></td>
+</tr>
+<tr>
+<td data-label="What the ledger folder had">No bill, and the provider may have the call</td>
+<td data-label="cost_nanos">null</td>
+<td data-label="estimated_nanos">What was held, and is now charged</td>
+<td data-label="charge_basis"><code>no_<wbr>usage</code></td>
+</tr>
+<tr>
+<td data-label="What the ledger folder had">No bill, and the call was never sent</td>
+<td data-label="cost_nanos">0</td>
+<td data-label="estimated_nanos">null</td>
+<td data-label="charge_basis"><code>bill</code></td>
+</tr>
+<tr>
+<td data-label="What the ledger folder had">No budget for this call</td>
+<td data-label="cost_nanos">null</td>
+<td data-label="estimated_nanos">null</td>
+<td data-label="charge_basis">Missing</td>
+</tr>
+</tbody>
+</table>
+<p>So the sum of <code>cost_<wbr>nanos</code>, or of <code>estimated_<wbr>nanos</code> where that is null, is still what the budgets have.</p>
+<p><strong>A batch has this event too,</strong> with the endpoint <code>/v1/batches</code> and the <code>batch_<wbr>id</code>, because a gateway without a table forgets its batches when it stops. The provider can still run the batch to its end. A batch whose end the provider never tells has this event too, and it comes only at the next start of the gateway. The event of the call that created it is another one. A Realtime session has one event for the whole session, and a WebSocket for Responses one for the request that ran.</p>
 <h2 id="the-whole-text-of-a-call">The whole text of a call</h2>
 <p>You can keep the whole text of the people that you name in <code>record_<wbr>text</code>, a list in the configuration of the gateway. It goes only to the receivers that you mark for text. The event of the call says with <code>text</code> that it follows, and either of the two can come first.</p>
 <table>
@@ -1072,8 +1128,14 @@
 <tr>
 <td data-label="Field"><code>kept_<wbr>by</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means">The name of the entry in <code>record_<wbr>text</code> that names this person. When several do, it is the first one</td>
+<td data-label="What it means">The name of the entry in <code>record_<wbr>text</code> that names this person. When several do, it is the first one that keeps every text, and without such a one the first</td>
 <td data-label="When it is missing">Never</td>
+</tr>
+<tr>
+<td data-label="Field"><code>guardrails_<wbr>hit</code></td>
+<td data-label="Type">list of strings</td>
+<td data-label="What it means">The guardrails that found something, so that the text was kept</td>
+<td data-label="When it is missing">Missing when the entry keeps every text</td>
 </tr>
 <tr>
 <td data-label="Field"><code>request</code></td>
@@ -1120,7 +1182,7 @@
 <li><code>busy</code>: The gateway had no more room for the answer or for <code>history</code>. The beginning of the answer is here, and <code>history</code> is missing if there was no room for it.</li>
 <li><code>unreadable</code>: There is a list of hidden fields, and the gateway could not look for them everywhere, for example in an event of a stream that isn't JSON. Only what it could not read is missing, and that can be all of <code>request</code>, <code>history</code>, <code>response</code> or <code>provider_<wbr>response</code>.</li>
 <li><code>outcome_<wbr>unknown</code>: The gateway stopped before <a href="#a-call-without-an-outcome">the call ended</a>, or the call takes longer than an hour. <code>request</code> is here and no answer. The provider may have answered or not.</li>
-<li><code>not_<wbr>saved</code>: What is missing here is lost, and it doesn't come again. With an SQS queue, S3 didn't take it, or the gateway crashed before it was saved. Without a queue, you didn't take the text. In the <code>response</code> of a background response it can also be one generated image that somebody deleted right after the end. The rest is here then.</li>
+<li><code>not_<wbr>saved</code>: What is missing here is lost, and it doesn't come again. With an SQS queue, S3 didn't take it or didn't copy it after a hit, or the gateway crashed before it was saved. Without a queue, you didn't take the text. In the <code>response</code> of a background response it can also be one generated image that somebody deleted right after the end. The rest is here then.</li>
 <li><code>deleted</code>: The text waited in S3 and isn't there any more. Usually you have had it already, under the same <code>event_<wbr>id</code>. Or it waited for longer than S3 keeps it.</li>
 </ul>
 <h3 id="what-the-gateway-added">What the gateway added</h3>
@@ -1129,6 +1191,7 @@
 <li>The earlier turns, when the request names a <code>previous_<wbr>response_<wbr>id</code> or a <code>conversation</code>. The oldest is first.</li>
 <li>The items that the request names only by their IDs, in the order of the request. Each has the same <code>id</code> as in the request. With the approval of an MCP tool, the request for that approval is here too.</li>
 </ol>
+<p>On a WebSocket a client sends only what is new. <code>request</code> then has the whole conversation, as if the client had sent all of it over HTTP. After a stored response, <code>history</code> has the turns that are stored, as over HTTP.</p>
 <p>About these items:</p>
 <ul>
 <li>They are here even when nobody kept the text of the earlier calls.</li>
@@ -1146,7 +1209,7 @@
 </ul>
 <h2 id="a-call-without-an-outcome">A call without an outcome</h2>
 <p>The gateway saves a note before it sends a call to the provider, and replaces it at the end with the event of the call. If the gateway stops in between, the note stays. After one hour it comes to you as an event with <code>event_<wbr>type</code> <code>outcome_<wbr>unknown</code>.</p>
-<p>It means that a call may have happened, with an unknown cost. The provider may have answered it, or never seen it. A call that takes longer than one hour also gives this event, and its own event follows. These events exist only with the outbox. Without it no event tells you about a call that was running when the gateway stopped, although its account can be charged the estimate. The one exception is <a href="#background-responses-that-did-not-run-to-their-end">a background response</a>. Its event comes a few minutes after its time limit, with or without the outbox, and takes the place of the note. With a time limit of about an hour, the note can still come first.</p>
+<p>It means that a call may have happened, with an unknown cost. The provider may have answered it, or never seen it. A call that takes longer than one hour also gives this event, and its own event follows. These events exist only with the outbox. A gateway without a table has <a href="#a-call-that-a-crash-has-cut">another event</a> for a call that was running when it stopped, and never one of this type. With a table and no outbox, no event tells you about such a call, although its account can be charged the estimate. The one exception is <a href="#background-responses-that-did-not-run-to-their-end">a background response</a>. Its event comes a few minutes after its time limit, with or without the outbox, and takes the place of the note. With a time limit of about an hour, the note can still come first.</p>
 <table>
 <thead>
 <tr>
@@ -1232,7 +1295,7 @@
 </tbody>
 </table>
 <h2 id="a-budget-warning">A budget warning</h2>
-<p>An account or a group can have marks, such as 80% of its budget for the month. Its administrator sets them as <code>notify_<wbr>percent</code>. This event comes when the spending passes a mark. One call can pass several marks, and then the event has several warnings.</p>
+<p>An account or a group can have marks, such as 80% of its budget for the week. Its administrator sets them as <code>notify_<wbr>percent</code>. This event comes when the spending passes a mark. One call can pass several marks, and then the event has several warnings.</p>
 <table>
 <thead>
 <tr>
@@ -1258,7 +1321,7 @@
 <tr>
 <td data-label="Field"><code>budget_<wbr>notifications[].<wbr>notification_<wbr>id</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means">The name of the warning. <a href="#events-that-belong-together">Count each one once</a></td>
+<td data-label="What it means">The name of the warning: this budget, this week, this limit and this mark. It can come again, so <a href="#events-that-belong-together">count each ID once</a></td>
 <td data-label="When it is missing">Never, inside an entry</td>
 </tr>
 <tr>
@@ -1282,7 +1345,13 @@
 <tr>
 <td data-label="Field"><code>budget_<wbr>notifications[].<wbr>window</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means"><code>daily</code> or <code>monthly</code></td>
+<td data-label="What it means">Always <code>weekly</code></td>
+<td data-label="When it is missing">Never, inside an entry</td>
+</tr>
+<tr>
+<td data-label="Field"><code>budget_<wbr>notifications[].<wbr>starts_<wbr>at</code></td>
+<td data-label="Type">integer, seconds since 1970 (UTC)</td>
+<td data-label="What it means">When the week began, a Monday 00:00 UTC. The budget report has the same value</td>
 <td data-label="When it is missing">Never, inside an entry</td>
 </tr>
 <tr>
@@ -1294,7 +1363,7 @@
 <tr>
 <td data-label="Field"><code>budget_<wbr>notifications[].<wbr>limit_<wbr>nanos</code></td>
 <td data-label="Type">integer, nano-USD</td>
-<td data-label="What it means">The budget for that day or month</td>
+<td data-label="What it means">The budget for that week, with the increases that counted when the call began</td>
 <td data-label="When it is missing">Never, inside an entry</td>
 </tr>
 <tr>
@@ -1311,9 +1380,10 @@
 </tr>
 </tbody>
 </table>
-<p>Spending can fall below a mark again, because a call can cost less than the gateway held for it. When it passes the mark once more, there is a new warning.</p>
+<p><strong>The same mark can come more than once in a week.</strong> Spending can fall below a mark again, because a call can cost less than the gateway held for it. When it passes the mark once more, the warning comes again. It has the same <code>notification_<wbr>id</code>, and <code>used_<wbr>nanos</code> and <code>stage</code> can be different. Another week, another budget, another limit or another mark gives another ID. So whoever counts each ID once hears of each mark once in a week, and again when somebody changes the limit. <strong>After a clock that was ahead that is one warning too few:</strong> a mark that was passed at that time has the same ID when its week really comes, and so has a mark that is passed again after <code>oxifrost reset-week</code>.</p>
+<p>A bill can come after its week has ended. It counts in the week in which the call began, so it never gives a warning for the running one.</p>
 <h2 id="the-result-of-a-guardrail">The result of a guardrail</h2>
-<p>A guardrail lets a classifier look for private data, harmful content or company topics in what a person sends. The classifier is a model or AWS's own check. It gives one event for each call that it checks. No field has the text of the person.</p>
+<p>A guardrail lets a classifier look for private data, harmful content or company topics in what a person sends. The classifier is a model or AWS's own check. It gives one event for each call that it checks. No field has the text of the person. The result comes after the answer, so a crash of the gateway can take it. The event of the call says in <code>guardrails_<wbr>due</code> which guardrails had to check it.</p>
 <table>
 <thead>
 <tr>
@@ -1409,6 +1479,12 @@
 <td data-label="When it is missing">Missing for a label that it didn't find</td>
 </tr>
 <tr>
+<td data-label="Field"><code>hit</code></td>
+<td data-label="Type">boolean</td>
+<td data-label="What it means">True when a label has the number of the guardrail or more. The number that held when the call began counts</td>
+<td data-label="When it is missing">Missing when the guardrail has no number</td>
+</tr>
+<tr>
 <td data-label="Field"><code>reason</code></td>
 <td data-label="Type">string</td>
 <td data-label="What it means">Why something wasn't checked: <code>busy</code>, <code>invalid_<wbr>answer</code>, <code>no_<wbr>budget</code>, <code>refused</code>, <code>too_<wbr>long</code>, <code>too_<wbr>many_<wbr>matches</code>, <code>unavailable</code>, <code>unreadable</code> or <code>unsupported_<wbr>api</code>. <a href="#why-something-wasnt-checked">What each one means</a></td>
@@ -1430,7 +1506,7 @@
 <li><code>unsupported_<wbr>api</code>: guardrails don't check Realtime, batches, images, audio, embeddings, reranking, moderations or Triton.</li>
 </ul>
 <h2 id="whose-text-is-kept">Whose text is kept</h2>
-<p>This event says whose text you keep, and which receivers get it. The gateway sends it when it starts and when somebody changes the list or <code>required</code>. It goes to every receiver, also to one that gets no text, so nobody can switch this off in secret.</p>
+<p>This event says whose text you keep, which receivers get it, and from which score on a guardrail has a hit. The gateway sends it when it starts and when somebody changes the list, <code>required</code> or the number of a guardrail. It goes to every receiver, also to one that gets no text, so nobody can switch this off in secret.</p>
 <table>
 <thead>
 <tr>
@@ -1490,10 +1566,28 @@
 <td data-label="When it is missing">Missing when the entry has no such condition</td>
 </tr>
 <tr>
+<td data-label="Field"><code>record_<wbr>text.<wbr>people[].<wbr>on_<wbr>hit</code></td>
+<td data-label="Type">boolean, only <code>true</code></td>
+<td data-label="What it means">The text of these people is kept only after a hit</td>
+<td data-label="When it is missing">Missing when the entry keeps every text</td>
+</tr>
+<tr>
 <td data-label="Field"><code>record_<wbr>text.<wbr>required</code></td>
 <td data-label="Type">boolean</td>
 <td data-label="What it means">True when a call of these people is refused if its request can't be saved</td>
 <td data-label="When it is missing">Never, inside <code>record_<wbr>text</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>hits</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">What counts as a hit: the number of each guardrail that has one, by its name. It holds from <code>timestamp</code> on</td>
+<td data-label="When it is missing">Missing when no guardrail has a number</td>
+</tr>
+<tr>
+<td data-label="Field"><code>hits.*</code></td>
+<td data-label="Type">number, 0.2 to 1</td>
+<td data-label="What it means">A label with this score or more is a hit for this guardrail</td>
+<td data-label="When it is missing">Missing for a guardrail without a number</td>
 </tr>
 <tr>
 <td data-label="Field"><code>configuration</code></td>
@@ -1539,14 +1633,14 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Not every one of these events is a change.</strong> Each gateway sends its own, with its own <code>event_<wbr>id</code>: several gateways tell you about one change several times, and each one that starts tells you what holds now. So compare <code>record_<wbr>text</code> and <code>receivers</code> with the event before, in the order of <code>timestamp</code>:</p>
+<p><strong>Not every one of these events is a change.</strong> Each gateway sends its own, with its own <code>event_<wbr>id</code>: several gateways tell you about one change several times, and each one that starts tells you what holds now. So compare <code>record_<wbr>text</code>, <code>hits</code> and <code>receivers</code> with the event before, in the order of <code>timestamp</code>:</p>
 <ul>
-<li><strong>Both are the same:</strong> nothing changed, also if the version is another one. Each publication has a new version, and most change something else.</li>
+<li><strong>All are the same:</strong> nothing changed, also if the version is another one. Each publication has a new version, and most change something else.</li>
 <li><strong>One of them is different:</strong> somebody changed it. <code>configuration</code> says with which version. The events of the other gateways about this change have the same version.</li>
 </ul>
 <p>While a deployment replaces the gateways, old and new ones run side by side. An old one that starts again in that time tells you the old settings once more.</p>
-<p>No event comes for a new version that leaves <code>record_<wbr>text</code> as it is, and none for a version that the gateway refuses.</p>
-<p>With a queue, this event waits for you like any other. Without one, you miss it if you are down for all three tries. The next one comes when a gateway starts or <code>record_<wbr>text</code> changes.</p>
+<p>No event comes for a new version that leaves <code>record_<wbr>text</code> and all numbers as they are, and none for a version that the gateway refuses.</p>
+<p>With a queue or the ledger folder, this event waits for you like any other. Without both, you miss it if you are down for all three tries. The next one comes when a gateway starts, or when <code>record_<wbr>text</code> or a number changes.</p>
 <h2 id="identity">Identity</h2>
 <p><code>identity</code> is the same object in each kind of event that has it.</p>
 <table>
@@ -1628,7 +1722,7 @@
 <p>If a call without an outcome gets its own event later, use that one, because it has the cost. If a name in <code>guardrails_<wbr>due</code> never gets a result, the check was lost, for example because the gateway stopped. It is the same with <code>text</code>: <code>follows</code> with nothing after it is a gap too.</p>
 <p>The two events of a batch or a background response have different IDs. <code>result.<wbr>batch_<wbr>id</code> names the batch in the second one. The two of a background response have the same <code>session</code>.</p>
 <p><strong>One session.</strong> Take the calls with the same <code>identity.<wbr>iss</code>, <code>identity.<wbr>sub</code> and <code>session.<wbr>id</code>, in the order of <code>timestamp</code>. To read only the main work of a coding agent, leave out those with a <code>session.<wbr>agent</code>.</p>
-<p><strong>One budget warning.</strong> The same warning comes twice: in an event of its own, and in <code>budget_<wbr>notifications</code> of the call that passed the mark. The two events have different IDs, so <code>event_<wbr>id</code> doesn't show it. <code>notification_<wbr>id</code> is the same in both. Keep the ones that you have seen, and count each one once. The event of its own always comes, with two exceptions for a gateway without DynamoDB: it stops while its disk fails, or its machine crashes within about a second. The event of the call can lack the warning, for example when the gateway stopped before the call ended.</p>
+<p><strong>One budget warning.</strong> The same warning comes at least twice: in an event of its own, and in <code>budget_<wbr>notifications</code> of the call that passed the mark. It comes again when spending <a href="#a-budget-warning">passes the same mark again</a> in that week. That can even be the same call, whose event then has it twice. All these events have different IDs, so <code>event_<wbr>id</code> doesn't show it. <code>notification_<wbr>id</code> is the same in all of them. Keep the ones that you have seen, and count each one once. The event of its own always comes, with two exceptions for a gateway without DynamoDB: it stops while its disk fails, or its machine crashes within about a second. The event of the call can lack the warning, for example when the gateway stopped before the call ended.</p>
 <h2 id="when-the-format-changes">When the format changes</h2>
 <table>
 <thead>
@@ -1667,7 +1761,8 @@
 <tr>
 <th>Your answer</th>
 <th>With an SQS queue, as on AWS</th>
-<th>Without a queue</th>
+<th>From the ledger folder, without a table</th>
+<th>From memory</th>
 <th>A budget warning without a queue</th>
 </tr>
 </thead>
@@ -1675,25 +1770,29 @@
 <tr>
 <td data-label="Your answer">2xx</td>
 <td data-label="With an SQS queue, as on AWS">Done</td>
-<td data-label="Without a queue">Done</td>
+<td data-label="From the ledger folder, without a table">Done</td>
+<td data-label="From memory">Done</td>
 <td data-label="A budget warning without a queue">Done</td>
 </tr>
 <tr>
 <td data-label="Your answer">400, 413 or 422</td>
 <td data-label="With an SQS queue, as on AWS">You can't take this event. It goes to your dead letters at once, and the others go on</td>
-<td data-label="Without a queue"><strong>The event is lost</strong></td>
+<td data-label="From the ledger folder, without a table">The same</td>
+<td data-label="From memory"><strong>The event is lost</strong></td>
 <td data-label="A budget warning without a queue">The event comes again</td>
 </tr>
 <tr>
 <td data-label="Your answer">Any other 4xx, except 429</td>
 <td data-label="With an SQS queue, as on AWS"><a href="#when-you-are-down">You may be down</a>. The event waits and comes again</td>
-<td data-label="Without a queue"><strong>The event is lost</strong></td>
+<td data-label="From the ledger folder, without a table">The same</td>
+<td data-label="From memory"><strong>The event is lost</strong></td>
 <td data-label="A budget warning without a queue">The event comes again</td>
 </tr>
 <tr>
 <td data-label="Your answer">429, 5xx, a redirect, no connection, or no answer in time</td>
 <td data-label="With an SQS queue, as on AWS"><a href="#when-you-are-down">You may be down</a>. The event waits and comes again</td>
-<td data-label="Without a queue">Two more tries, after 0.1 and 0.5 seconds. <strong>Then the event is lost</strong></td>
+<td data-label="From the ledger folder, without a table">The same</td>
+<td data-label="From memory">Two more tries, after 0.1 and 0.5 seconds. <strong>Then the event is lost</strong></td>
 <td data-label="A budget warning without a queue">The event comes again</td>
 </tr>
 </tbody>
@@ -1706,10 +1805,11 @@
 <li>An event has at most 1 MiB with a queue, and at most 384 KiB with the outbox. Nothing in it is cut to fit, and usually it has a few KiB. <strong>A <code>call_<wbr>text</code> event can be much larger:</strong> up to 80 MiB, and 128 MiB with the highest request limit. <code>Content-Length</code> says it before.</li>
 </ul>
 <h3 id="when-you-are-down">When you are down</h3>
-<p>With a queue, your events wait while you are down, and all of them come when you are back. The gateway tries with single events until you take one. After your first 2xx everything that waited comes, soon up to 20 events at the same time from each gateway. Other receivers aren't affected. Of the texts, up to 8 come at the same time from each gateway.</p>
+<p>With a queue or from the ledger folder, your events wait while you are down, and all of them come when you are back. The gateway tries with single events until you take one. After your first 2xx everything that waited comes, soon up to 20 events at the same time from each gateway, or 64 from the ledger folder. Other receivers aren't affected. Of the texts, up to 8 come at the same time from each gateway.</p>
 <p><strong>If you are only too slow, answer 429 or 503.</strong> Each such answer makes the gateway send fewer events at the same time, and each 2xx lets it send more. The event comes again, each time after a longer pause. None is lost as long as you take events faster than new ones come.</p>
-<p><strong>So answer 400, 413 or 422 only when you can never take the event,</strong> and never because your own database is gone. Those events don't come again by themselves. The operator of the gateway has to look at the dead letters and send them again.</p>
-<p><strong>An event that always fails goes to your dead letters,</strong> even when you answer it with 429 or 503, or not in time. The gateway sees that you take the others and not this one. If you often fail with the others too, the event gets more tries, and while you take none its tries don't count. In the last four hours before the queue deletes it, one more failure is enough if you took another event while this one waited. So good events can go there too when you are too slow for almost seven days.</p>
+<p><strong>So answer 400, 413 or 422 only when you can never take the event,</strong> and never because your own database is gone. Those events don't come again by themselves. The operator of the gateway has to look at the dead letters and send them again, from the queue or from the ledger folder.</p>
+<p><strong>An event that always fails goes to your dead letters,</strong> even when you answer it with 429 or 503, or not in time. The gateway sees that you take the others and not this one. If you often fail with the others too, the event gets more tries, and while you take none its tries don't count. With a queue there is one more rule: in the last four hours before the queue deletes it, one more failure is enough if you took another event while this one waited. So good events can go there too when you are too slow for almost seven days.</p>
+<p><strong>If you stay down, the gateway stops taking calls at some point.</strong> That is so without a table, where your events fill the disk. The gateway then refuses every new call to a provider, because it would have no room for the event. When you are back, your events come, and the gateway takes calls again by itself. The operator can also take you off the list.</p>
 <h3 id="how-long-an-event-waits">How long an event waits</h3>
 <table>
 <thead>
@@ -1732,7 +1832,15 @@
 <td data-label="How long, with the AWS template">As long as it takes. If you are no longer on the list of receivers, one hour</td>
 </tr>
 <tr>
-<td data-label="Where it waits">In the memory of the gateway, without a queue</td>
+<td data-label="Where it waits">In the ledger folder, without a table</td>
+<td data-label="How long, with the AWS template">As long as it takes. If you are no longer on the list of receivers, one hour</td>
+</tr>
+<tr>
+<td data-label="Where it waits">In your dead letters in the ledger folder, because you can't take it</td>
+<td data-label="How long, with the AWS template"><code>OXIFROST_<wbr>RECEIPT_<wbr>DAYS</code>, which is 35 days if nobody has changed it</td>
+</tr>
+<tr>
+<td data-label="Where it waits">In the memory of the gateway, without a queue and with a table or a shared key</td>
 <td data-label="How long, with the AWS template">Until its three tries are over, and at most until the gateway stops. When no place is free, it is dropped at once</td>
 </tr>
 <tr>

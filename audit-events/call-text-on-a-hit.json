@@ -1,0 +1,26 @@
+{
+  "call": "00000000-0000-4000-8000-000000000037",
+  "endpoint": "/v1/chat/completions",
+  "event_id": "00000000-0000-4000-8000-000000000037-text",
+  "event_type": "call_text",
+  "format": 1,
+  "guardrails_hit": [
+    "company"
+  ],
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000038",
+    "sub": "ivy"
+  },
+  "kept_by": "after-a-hit",
+  "microsecond": 250000,
+  "model": "chat",
+  "request": "{\"model\":\"chat\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}",
+  "response": "{\"id\": \"c\", \"object\": \"chat.completion\", \"created\": 1, \"model\": \"scorer\", \"choices\": [{\"index\": 0, \"finish_reason\": \"stop\", \"message\": {\"role\": \"assistant\", \"content\": \"Hello\"}}], \"usage\": {\"prompt_tokens\": 1200, \"prompt_tokens_details\": {\"cached_tokens\": 1000}, \"completion_tokens\": 300, \"completion_tokens_details\": {\"reasoning_tokens\": 100}, \"total_tokens\": 1500}}",
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000037",
+    "source": "call"
+  },
+  "timestamp": 1798020000
+}

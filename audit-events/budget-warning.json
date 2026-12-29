@@ -7,9 +7,10 @@
       "percent": 30,
       "scope": "group",
       "stage": "settlement",
+      "starts_at": 1797811200,
       "type": "budget_threshold",
       "used_nanos": 3300000,
-      "window": "monthly"
+      "window": "weekly"
     }
   ],
   "event_id": "notice#0000000000000000000000000000000000000000012",
