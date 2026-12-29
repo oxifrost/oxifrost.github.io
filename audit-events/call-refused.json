@@ -21,6 +21,7 @@
     "elapsed_ms": 20,
     "error": null,
     "model": "closed",
+    "reason": "Model or endpoint not permitted",
     "status": 403
   },
   "session": {

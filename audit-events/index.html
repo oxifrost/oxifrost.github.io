@@ -130,7 +130,7 @@
 <tr>
 <td data-label="Field"><code>event_<wbr>id</code></td>
 <td data-label="Type">string, up to 128 characters</td>
-<td data-label="What it means">The name of this event. It stays the same when the event comes again. The names have different forms, so compare them as text. A caller whom the gateway couldn't serve because the provider refused its credentials has it as the request ID in the error</td>
+<td data-label="What it means">The name of this event. It stays the same when the event comes again. The names have different forms, so compare them as text. The caller has it in the header <code>X-Oxifrost-Request-Id</code> of the answer, also of a refusal</td>
 <td data-label="When it is missing">Never</td>
 </tr>
 <tr>
@@ -277,8 +277,8 @@
 <tr>
 <td data-label="Field"><code>result.<wbr>reason</code></td>
 <td data-label="Type">string</td>
-<td data-label="What it means">Why <a href="#background-responses-that-did-not-run-to-their-end">a background response ended without its run</a>, in the words that its caller gets, or that its run was lost</td>
-<td data-label="When it is missing">Missing for all other calls, also for a background response that ran and failed</td>
+<td data-label="What it means">Why the gateway answered with an error of its own, in the fixed words that the caller got, such as <code>Model or endpoint not permitted</code>. It is never what a provider said. With the error <code>AnswerTooLarge</code> it is the limit that the answer broke when it was too large for the gateway. For <a href="#background-responses-that-did-not-run-to-their-end">a background response without its run</a> it says why there was none, or that the run was lost. The words can change without a new format</td>
+<td data-label="When it is missing">Missing for a call that worked, when the caller got the provider's own error, for a background response that ran and failed for another reason than <code>AnswerTooLarge</code>, and when the caller got words that repeat something from the request. It can also be missing for other errors, so go by <code>result.<wbr>status</code> first</td>
 </tr>
 <tr>
 <td data-label="Field"><code>stream_<wbr>error</code></td>
@@ -1018,7 +1018,7 @@
 <p><strong>A gateway without a table tells you about each call that was open when it crashed.</strong> So does one that stopped while its disk failed, about each call whose event was still in its memory. The event comes after the next start, and it is an event of a call like any other, with the <code>event_<wbr>id</code> that the call had from its beginning. Nobody can say any more how the call ended, so no other event follows. This needs the ledger folder. With the one shared key of a gateway there is none, and such a call has no event.</p>
 <p>The event knows who called and what the call was charged:</p>
 <ul>
-<li><code>timestamp</code>, <code>microsecond</code>: When the call began. The budget of that week pays for it. Only a call from the last five minutes before a new week can count in the new one.</li>
+<li><code>timestamp</code>, <code>microsecond</code>: When the call began. The budget of that week pays for it. Only a call from the last five minutes before a new week can count in the new one. When the operator changes the start of the week, the running one can go on, so a call can count in a later week than the new start gives.</li>
 <li><code>result</code>: The model, <code>status</code> null and <code>error</code> <code>OutcomeUnknown</code>. For a background response also <code>background</code> and <code>reason</code>, for a batch <code>batch_<wbr>id</code>, and for the call of a check <code>guardrail</code>.</li>
 <li><code>identity</code>, <code>billing_<wbr>account</code>, <code>budget_<wbr>path</code>, <code>provider_<wbr>account</code>, <code>endpoint</code>, <code>session</code>, <code>request_<wbr>bytes</code>: The same as in any event of a call.</li>
 <li><code>cost_<wbr>nanos</code>, <code>estimated_<wbr>nanos</code>, <code>charge_<wbr>basis</code>: <a href="#what-a-cut-call-was-charged">What the ledger has charged</a>.</li>
@@ -1351,7 +1351,7 @@
 <tr>
 <td data-label="Field"><code>budget_<wbr>notifications[].<wbr>starts_<wbr>at</code></td>
 <td data-label="Type">integer, seconds since 1970 (UTC)</td>
-<td data-label="What it means">When the week began, a Monday 00:00 UTC. The budget report has the same value</td>
+<td data-label="What it means">When the week began. That is a Monday 00:00 UTC, or the start that the gateway's operator set. The budget report has the same value</td>
 <td data-label="When it is missing">Never, inside an entry</td>
 </tr>
 <tr>
