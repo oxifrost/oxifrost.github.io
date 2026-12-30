@@ -66,7 +66,7 @@
 <td data-label="Kind of event"><a href="#the-event-of-a-call">A call</a></td>
 <td data-label="Its event_type">It has none</td>
 <td data-label="When Oxifrost sends it">After each request, including one that was refused</td>
-<td data-label="Samples"><a href="call-worked.json">worked</a>, <a href="call-refused.json">refused</a>, <a href="call-broken-off.json">broken off by the provider</a>, <a href="call-claude-code.json">by a subagent of Claude Code</a>, <a href="call-codex.json">by a subagent of Codex</a></td>
+<td data-label="Samples"><a href="call-worked.json">worked</a>, <a href="call-on-credits.json">on the credits of a person</a>, <a href="call-refused.json">refused</a>, <a href="call-broken-off.json">broken off by the provider</a>, <a href="call-claude-code.json">by a subagent of Claude Code</a>, <a href="call-codex.json">by a subagent of Codex</a></td>
 </tr>
 <tr>
 <td data-label="Kind of event"><a href="#the-whole-text-of-a-call">The whole text of a call</a></td>
@@ -136,7 +136,7 @@
 <tr>
 <td data-label="Field"><code>timestamp</code></td>
 <td data-label="Type">integer, seconds since 1970 (UTC)</td>
-<td data-label="What it means">When the gateway made the event. For a call that is its end. For a call without an outcome, and for one <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>, it is its beginning</td>
+<td data-label="What it means">When the gateway made the event. For a call that is its end. For a call without an outcome, and for one <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>, it is its beginning. A <code>call_<wbr>text</code> has the time of its call: the end, or the beginning when a crash took the end</td>
 <td data-label="When it is missing">Never</td>
 </tr>
 <tr>
@@ -650,6 +650,12 @@
 <td data-label="When it is missing">Null when <code>estimated_<wbr>nanos</code> is, and when no budget covers the call</td>
 </tr>
 <tr>
+<td data-label="Field"><code>paid_<wbr>by</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>credits</code>: the call didn't fit into what was left of the person's weekly budget, so their credits paid. The bill goes there too, also one that comes later. Such a call isn't in what a group has used, and <code>budget_<wbr>path</code> names the groups all the same</td>
+<td data-label="When it is missing">Missing when the weekly budget paid, and when nobody did</td>
+</tr>
+<tr>
 <td data-label="Field"><code>grant</code></td>
 <td data-label="Type">object</td>
 <td data-label="What it means">The part of a grant that paid for the call. A grant is budget that a gateway took in advance</td>
@@ -842,12 +848,12 @@
 </table>
 <p>What <code>text</code> says:</p>
 <ul>
-<li><code>follows</code>: A <code>call_<wbr>text</code> event comes. <strong>If it never does, the text is lost.</strong> That happens without a queue when the gateway stops before it has sent the text, or when the receiver takes neither the text nor the note that it is lost. With a queue it can happen when the gateway crashes right after the call, and with the outbox only in the first milliseconds.</li>
+<li><code>follows</code>: A <code>call_<wbr>text</code> event comes. <strong>If it never does, the text is lost.</strong> That happens with a table and without a queue when the gateway stops before it has sent the text, or when the receiver takes neither the text nor the note that it is lost. On a single gateway without a table it happens when the gateway crashes in the moment when a call has ended and its request isn't on the disk yet. It can also happen there without a crash, when a very short call ends before the disk has refused its request, for example because the texts have no room, and the receiver doesn't take the note that the text is lost either. With a queue it can happen when the gateway crashes right after the call, and with the outbox only in the first milliseconds.</li>
 <li><code>on_<wbr>hit</code>: The text is kept only if a guardrail finds something, and that wasn't decided yet. After a hit a <code>call_<wbr>text</code> comes. Otherwise nothing comes, and that is no gap. The <a href="#the-result-of-a-guardrail">results</a> of the guardrails in <code>guardrails_<wbr>due</code> say which of the two it is: one with <code>&quot;hit&quot;: true</code> and no <code>call_<wbr>text</code> means that the text is lost.</li>
 <li><code>no_<wbr>guardrail</code>: The text would have been kept only after a hit, but no guardrail with a number checks this call. So nothing is kept.</li>
 <li><code>not_<wbr>listed</code>: The configuration doesn't name this person. It is the same when the gateway didn't recognize the caller, when the token was revoked, and always with the one shared key of a gateway.</li>
 <li><code>not_<wbr>sent</code>: No provider got the request: the gateway refused it, or answered it by itself, such as the list of models or a stored response. The start of a background response also has this value, because its text comes <a href="#realtime-sessions-batches-and-background-responses">when it ends</a>. One that never ran has it in both events.</li>
-<li><code>not_<wbr>saved</code>: The text is lost. Without a table, that is so for a call <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>. With one it can happen to a background response: when its gateway stops <a href="#background-responses-that-did-not-run-to-their-end">during the run</a> and there is no outbox, or when the request has more than 7.9 MiB and the gateway that took it stops before the run begins. Another gateway then runs it without the text. With an SQS queue also a call whose text waits for a hit says this, when S3 has not taken its request for any receiver by the end of the call. Then no <code>call_<wbr>text</code> comes, also not after a hit.</li>
+<li><code>not_<wbr>saved</code>: The text is lost. Without a table, that is so for a call <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>, if its request wasn't on the disk yet or waited for a hit. With one it can happen to a background response: when its gateway stops <a href="#background-responses-that-did-not-run-to-their-end">during the run</a> and there is no outbox, or when the request has more than 7.9 MiB and the gateway that took it stops before the run begins. Another gateway then runs it without the text. With an SQS queue also a call whose text waits for a hit says this, when S3 has not taken its request for any receiver by the end of the call. Then no <code>call_<wbr>text</code> comes, also not after a hit. On a single gateway a call says this when the disk couldn't take its request, for example because the texts have no room. If the gateway finds that out only after the end of the call, <code>text</code> says <code>follows</code>, and the <code>call_<wbr>text</code> has the reason.</li>
 <li><code>token_<wbr>count</code>: The call only counts tokens.</li>
 <li><code>unsupported_<wbr>api</code>: The text of this API isn't kept. It is kept for Chat Completions, Responses with compaction, and Messages.</li>
 <li><code>busy</code>: The texts of other calls took all the room in the memory of the gateway.</li>
@@ -1023,7 +1029,7 @@
 <li><code>identity</code>, <code>billing_<wbr>account</code>, <code>budget_<wbr>path</code>, <code>provider_<wbr>account</code>, <code>endpoint</code>, <code>session</code>, <code>request_<wbr>bytes</code>: The same as in any event of a call.</li>
 <li><code>cost_<wbr>nanos</code>, <code>estimated_<wbr>nanos</code>, <code>charge_<wbr>basis</code>: <a href="#what-a-cut-call-was-charged">What the ledger has charged</a>.</li>
 <li><code>guardrails_<wbr>due</code>: The guardrails that were to check the call. It is missing when the call was never sent.</li>
-<li><code>text</code>: <code>not_<wbr>saved</code> if you would have got the text, or could have got it after a hit. It is lost. Otherwise the same as in any event of a call.</li>
+<li><code>text</code>: <code>follows</code> if the request was on the disk of the gateway. It comes <a href="#the-whole-text-of-a-call">without an answer</a>, with the reason <code>outcome_<wbr>unknown</code>. The reason is <code>not_<wbr>saved</code> if the next start couldn't make your copy of the request, for example because it was cut off before that, had another key or a full disk. In rare cases the whole text comes, when the machine crashed right after the call. <code>not_<wbr>saved</code> if the request wasn't there yet, or if you could have got the text only after a hit. It is lost then. Otherwise the same as in any event of a call.</li>
 <li><code>tokens</code>, <code>usage</code>, <code>target</code>, <code>rates</code>, <code>reserved</code>, <code>reserved_<wbr>nanos</code>, <code>provider_<wbr>request_<wbr>id</code>: Always null, because nobody knows them any more.</li>
 </ul>
 <h3 id="what-a-cut-call-was-charged">What a cut call was charged</h3>
@@ -1181,8 +1187,8 @@
 <li><code>too_<wbr>large</code>: The answer is longer than 32 MiB, or the text of the provider longer than 64 KiB. Their beginning is here. The text of the provider can also be short, when it broke off.</li>
 <li><code>busy</code>: The gateway had no more room for the answer or for <code>history</code>. The beginning of the answer is here, and <code>history</code> is missing if there was no room for it.</li>
 <li><code>unreadable</code>: There is a list of hidden fields, and the gateway could not look for them everywhere, for example in an event of a stream that isn't JSON. Only what it could not read is missing, and that can be all of <code>request</code>, <code>history</code>, <code>response</code> or <code>provider_<wbr>response</code>.</li>
-<li><code>outcome_<wbr>unknown</code>: The gateway stopped before <a href="#a-call-without-an-outcome">the call ended</a>, or the call takes longer than an hour. <code>request</code> is here and no answer. The provider may have answered or not.</li>
-<li><code>not_<wbr>saved</code>: What is missing here is lost, and it doesn't come again. With an SQS queue, S3 didn't take it or didn't copy it after a hit, or the gateway crashed before it was saved. Without a queue, you didn't take the text. In the <code>response</code> of a background response it can also be one generated image that somebody deleted right after the end. The rest is here then.</li>
+<li><code>outcome_<wbr>unknown</code>: The gateway stopped before the call ended, <a href="#a-call-without-an-outcome">with a table</a> or <a href="#a-call-that-a-crash-has-cut">without one</a>. With a table it can also be a call that takes longer than an hour. <code>request</code> is here and no answer. The provider may have answered or not.</li>
+<li><code>not_<wbr>saved</code>: What is missing here is lost, and it doesn't come again. With an SQS queue, S3 didn't take it or didn't copy it after a hit, or the gateway crashed before it was saved. With a table and without a queue, you didn't take the text. On a single gateway without a table, its disk had no room or didn't take it, or the gateway crashed before the answer was saved. In the <code>response</code> of a background response it can also be one generated image that somebody deleted right after the end. The rest is here then.</li>
 <li><code>deleted</code>: The text waited in S3 and isn't there any more. Usually you have had it already, under the same <code>event_<wbr>id</code>. Or it waited for longer than S3 keeps it.</li>
 </ul>
 <h3 id="what-the-gateway-added">What the gateway added</h3>
@@ -1203,8 +1209,8 @@
 <ul>
 <li><strong>They are strings, even when they are JSON.</strong> So you have the same characters that went over the wire. Bytes that are not UTF-8 become <code>U+FFFD</code>.</li>
 <li>The tokens for MCP servers are always hidden, and so are the fields that you list, even in streams. The rest has the same characters as before.</li>
-<li><strong>With an SQS queue, a text waits in S3 until you have it.</strong> After your 2xx the gateway deletes it there. Without a queue it waits only in the memory of the gateway. It is never in a queue or a table. The one exception is a background response that hasn't started yet: the store of the gateway, which has its input anyway, also has the request until then.</li>
-<li>A text that comes again has the same <code>event_<wbr>id</code>. If you have the text already and the second one is without it, keep the first.</li>
+<li><strong>With an SQS queue, a text waits in S3 until you have it.</strong> After your 2xx the gateway deletes it there. A single gateway without a table keeps it encrypted on its disk until then. With a table and without a queue it waits only in the memory of the gateway. It is never in a queue or a table. The one exception is a background response that hasn't started yet: the store of the gateway, which has its input anyway, also has the request until then.</li>
+<li>A text that comes again has the same <code>event_<wbr>id</code>. If one of them has more of the text than the other, keep that one.</li>
 <li><strong>One call can have two texts,</strong> with the same <code>call</code> and different <code>event_<wbr>id</code>s: first its request with the reason <code>outcome_<wbr>unknown</code>, and later the one that comes when the call has ended. This happens when a call takes longer than an hour, and sometimes after a crash. Normally the later one has everything that the first one has.</li>
 </ul>
 <h2 id="a-call-without-an-outcome">A call without an outcome</h2>
@@ -1707,7 +1713,7 @@
 </tr>
 <tr>
 <td data-label="Event">Its whole text</td>
-<td data-label="What it has"><code>call</code> is the <code>event_<wbr>id</code> of the call. Its own <code>event_<wbr>id</code> is the same with <code>-text</code> at the end, or with <code>-pending-text</code> when its reason is <code>outcome_<wbr>unknown</code></td>
+<td data-label="What it has"><code>call</code> is the <code>event_<wbr>id</code> of the call. Its own <code>event_<wbr>id</code> is the same with <code>-text</code> at the end, or with <code>-pending-text</code> when a gateway with a table sends it with the reason <code>outcome_<wbr>unknown</code></td>
 </tr>
 <tr>
 <td data-label="Event">A call without an outcome</td>
@@ -1800,7 +1806,7 @@
 <ul>
 <li>With a queue, a budget warning is like any other event. Without one it comes again after 30 seconds, then after longer waits of up to 16 minutes, until you answer 2xx. It then has the header <code>Idempotency-Key</code> with its <code>event_<wbr>id</code>, and you have five seconds to answer.</li>
 <li>The texts have a queue of their own. If you take none of them, your other events still come as before.</li>
-<li>Without a queue, a <code>call_<wbr>text</code> event that you didn't take is lost. Oxifrost then tries to send you the same event without the text, with <code>reason</code> <code>not_<wbr>saved</code>.</li>
+<li>From memory, a <code>call_<wbr>text</code> event that you didn't take is lost. Oxifrost then tries to send you the same event without the text, with <code>reason</code> <code>not_<wbr>saved</code>. A single gateway without a table keeps a text that you refused with 400, 413 or 422 on its disk for up to 15 days, not in the dead letters, and sends it again at each of its starts.</li>
 <li>Oxifrost follows no redirects.</li>
 <li>An event has at most 1 MiB with a queue, and at most 384 KiB with the outbox. Nothing in it is cut to fit, and usually it has a few KiB. <strong>A <code>call_<wbr>text</code> event can be much larger:</strong> up to 80 MiB, and 128 MiB with the highest request limit. <code>Content-Length</code> says it before.</li>
 </ul>
@@ -1834,6 +1840,10 @@
 <tr>
 <td data-label="Where it waits">In the ledger folder, without a table</td>
 <td data-label="How long, with the AWS template">As long as it takes. If you are no longer on the list of receivers, one hour</td>
+</tr>
+<tr>
+<td data-label="Where it waits">A text on the disk of a single gateway, because you are down or can't take it</td>
+<td data-label="How long, with the AWS template">15 days. If you are no longer on the list of receivers, one hour. Then it is deleted for good</td>
 </tr>
 <tr>
 <td data-label="Where it waits">In your dead letters in the ledger folder, because you can't take it</td>
