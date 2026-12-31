@@ -1002,6 +1002,12 @@
 <td data-label="The charge">None</td>
 </tr>
 <tr>
+<td data-label="What happened">Its gateway stopped while it waited, and has no table but a key for stored Responses. The event comes after the next start</td>
+<td data-label="result.status">503</td>
+<td data-label="result.error">null</td>
+<td data-label="The charge">None</td>
+</tr>
+<tr>
 <td data-label="What happened">Its gateway stopped during the run, or could not save how it ended and another gateway found it</td>
 <td data-label="result.status">null</td>
 <td data-label="result.error"><code>OutcomeUnknown</code></td>
@@ -1019,7 +1025,7 @@
 <li><code>follows</code> without a run: The model has <a href="#guardrails">a Bedrock policy</a>, so AWS had the text already when the response was handed in. A text that is kept only after a hit says <code>not_<wbr>sent</code> here, and nobody gets it. <code>response</code> is then the failed response that everybody gets who asks for it.</li>
 </ul>
 <p>For a lost run, <code>charge_<wbr>basis</code> is usually <code>no_<wbr>usage</code>, and the account is charged <code>estimated_<wbr>nanos</code>. If the bill was already saved, it is <code>bill</code>, also where the call itself would have had <code>highest_<wbr>bill</code>, because the budget only has the amount. The event has no amounts when no budget covers the call, when a grant paid for it, when a personal account paid and has left the settings since, and when the gateway can't read the budget. <code>target</code>, <code>rates</code> and <code>reserved_<wbr>nanos</code> are always null, and <code>guardrails_<wbr>due</code> has the guardrails of the settings at that moment. The event has the ID that the one of the run would have had. So both can come with the same <code>event_<wbr>id</code>: when a gateway sent that one, and stopped or lost the table before it could save the end, or when it stood still for minutes and then went on. Keep the one with a status.</p>
-<p>A response that its caller cancels or deletes has no second event when it never ran, and when its run was lost. Without DynamoDB, the responses that wait or run are gone when the gateway stops. One that ran has <a href="#a-call-that-a-crash-has-cut">an event after the next start</a>, in this form. Nobody sends an event about one that waited, because no provider had it.</p>
+<p>A response that its caller cancels or deletes has no second event when it never ran, and when its run was lost. Without DynamoDB, the responses that wait or run end when the gateway stops. One that ran has <a href="#a-call-that-a-crash-has-cut">an event after the next start</a>, in this form. One that waited has the event from the table above if the gateway has a key for stored Responses. With one shared key for everybody the event waits only in memory, so another crash can still take it. Without the key for stored Responses nobody sends an event about it, and no provider had it.</p>
 <h2 id="a-call-that-a-crash-has-cut">A call that a crash has cut</h2>
 <p><strong>A gateway without a table tells you about each call that was open when it crashed.</strong> So does one that stopped while its disk failed, about each call whose event was still in its memory. The event comes after the next start, and it is an event of a call like any other, with the <code>event_<wbr>id</code> that the call had from its beginning. Nobody can say any more how the call ended, so no other event follows. This needs the ledger folder. With the one shared key of a gateway there is none, and such a call has no event.</p>
 <p>The event knows who called and what the call was charged:</p>
