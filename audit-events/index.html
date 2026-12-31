@@ -66,7 +66,7 @@
 <td data-label="Kind of event"><a href="#the-event-of-a-call">A call</a></td>
 <td data-label="Its event_type">It has none</td>
 <td data-label="When Oxifrost sends it">After each request, including one that was refused</td>
-<td data-label="Samples"><a href="call-worked.json">worked</a>, <a href="call-on-credits.json">on the credits of a person</a>, <a href="call-refused.json">refused</a>, <a href="call-broken-off.json">broken off by the provider</a>, <a href="call-claude-code.json">by a subagent of Claude Code</a>, <a href="call-codex.json">by a subagent of Codex</a></td>
+<td data-label="Samples"><a href="call-worked.json">worked</a>, <a href="call-on-credits.json">on the credits of a person</a>, <a href="call-refused.json">refused</a>, <a href="call-over-budget.json">stopped by a budget</a>, <a href="call-broken-off.json">broken off by the provider</a>, <a href="call-claude-code.json">by a subagent of Claude Code</a>, <a href="call-codex.json">by a subagent of Codex</a></td>
 </tr>
 <tr>
 <td data-label="Kind of event"><a href="#the-whole-text-of-a-call">The whole text of a call</a></td>
@@ -279,6 +279,54 @@
 <td data-label="Type">string</td>
 <td data-label="What it means">Why the gateway answered with an error of its own, in the fixed words that the caller got, such as <code>Model or endpoint not permitted</code>. It is never what a provider said. With the error <code>AnswerTooLarge</code> it is the limit that the answer broke when it was too large for the gateway. For <a href="#background-responses-that-did-not-run-to-their-end">a background response without its run</a> it says why there was none, or that the run was lost. The words can change without a new format</td>
 <td data-label="When it is missing">Missing for a call that worked, when the caller got the provider's own error, for a background response that ran and failed for another reason than <code>AnswerTooLarge</code>, and when the caller got words that repeat something from the request. It can also be missing for other errors, so go by <code>result.<wbr>status</code> first</td>
+</tr>
+<tr>
+<td data-label="Field"><code>stopped_<wbr>by</code></td>
+<td data-label="Type">object</td>
+<td data-label="What it means">Which budget or limit of yours stopped the call. The caller got a 429 from the gateway. When several had no room, it is the first one that the gateway asked</td>
+<td data-label="When it is missing">Missing for every other call: one that the gateway took, one that it refused for another reason, such as a wrong credential, a model that isn't permitted or a full list of files, and one that a limit of the provider stopped</td>
+</tr>
+<tr>
+<td data-label="Field"><code>stopped_<wbr>by.<wbr>cause</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means"><code>account</code>: the budget of the account that pays, <code>billing_<wbr>account</code>. If it is a person's, their credits weren't enough either, except with <code>later_<wbr>week</code>. <code>group</code>: the budget of a group in <code>budget_<wbr>path</code>. <code>model</code>: the budget that the model has for this user or system. <code>limit</code>: no budget, but a limit for requests or tokens, whether of the account, a group or the model, or too many open calls</td>
+<td data-label="When it is missing">Never, inside <code>stopped_<wbr>by</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>stopped_<wbr>by.<wbr>id</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">The name of the account, group or model whose budget it is</td>
+<td data-label="When it is missing">Missing when <code>cause</code> is <code>limit</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>stopped_<wbr>by.<wbr>scope</code></td>
+<td data-label="Type">string</td>
+<td data-label="What it means">Whose calls count in the budget of a model. <code>user</code>: only those of <code>identity.<wbr>sub</code>. <code>system</code>: all that the system <code>identity.<wbr>act.<wbr>sub</code> makes, whoever they are for</td>
+<td data-label="When it is missing">Missing when <code>cause</code> isn't <code>model</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>stopped_<wbr>by.<wbr>needed_<wbr>nanos</code></td>
+<td data-label="Type">integer, nano-USD</td>
+<td data-label="What it means">What the gateway expected the call to cost. The budget had less than that left, except with <code>later_<wbr>week</code>. It is 0 for a call that costs nothing, which is refused only when the budget is overdrawn or with <code>later_<wbr>week</code></td>
+<td data-label="When it is missing">Missing when <code>cause</code> is <code>limit</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>stopped_<wbr>by.<wbr>starts_<wbr>again</code></td>
+<td data-label="Type">integer, seconds since 1970 (UTC)</td>
+<td data-label="What it means">When the next week of this budget begins. With <code>later_<wbr>week</code> it is the start of that later week. Whoever raises the budget or books credits doesn't have to wait for it, except with <code>later_<wbr>week</code></td>
+<td data-label="When it is missing">Missing when <code>cause</code> is <code>limit</code>. Such a limit doesn't go by the week</td>
+</tr>
+<tr>
+<td data-label="Field"><code>stopped_<wbr>by.<wbr>later_<wbr>week</code></td>
+<td data-label="Type">boolean, only <code>true</code></td>
+<td data-label="What it means">The balance of this budget is already in the week that begins at <code>starts_<wbr>again</code>, so the clock of a gateway was probably ahead. The gateway refuses every call until then, however much is left. Credits, a smaller call or a higher budget don't help, and <code>oxifrost reset-week</code> sets the balance back</td>
+<td data-label="When it is missing">Missing when the budget had less left than the call needed, and when <code>cause</code> is <code>limit</code></td>
+</tr>
+<tr>
+<td data-label="Field"><code>stopped_<wbr>by.<wbr>open_<wbr>calls</code></td>
+<td data-label="Type">boolean, only <code>true</code></td>
+<td data-label="What it means">The limit was too many open calls, and not one for requests or tokens</td>
+<td data-label="When it is missing">Missing for every other limit, and when <code>cause</code> isn't <code>limit</code></td>
 </tr>
 <tr>
 <td data-label="Field"><code>stream_<wbr>error</code></td>

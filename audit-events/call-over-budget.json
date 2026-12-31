@@ -1,0 +1,48 @@
+{
+  "billing_account": "kim",
+  "budget_path": [
+    "research"
+  ],
+  "cost_nanos": null,
+  "endpoint": "/v1/chat/completions",
+  "estimated_nanos": null,
+  "event_id": "00000000-0000-4000-8000-000000000041",
+  "format": 1,
+  "identity": {
+    "act": null,
+    "iss": "corp",
+    "jti": "00000000-0000-4000-8000-000000000042",
+    "sub": "kim"
+  },
+  "microsecond": 250000,
+  "provider_request_id": null,
+  "rates": null,
+  "request_bytes": 78,
+  "reserved": null,
+  "reserved_nanos": null,
+  "response_bytes": 99,
+  "result": {
+    "elapsed_ms": 20,
+    "error": null,
+    "model": "chat",
+    "reason": "Model quota or spending limit exceeded",
+    "status": 429
+  },
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000041",
+    "source": "call"
+  },
+  "settlement_failed": false,
+  "stopped_by": {
+    "cause": "account",
+    "id": "kim",
+    "needed_nanos": 838000,
+    "starts_again": 1798416000
+  },
+  "stream_error": false,
+  "target": null,
+  "text": "not_listed",
+  "timestamp": 1798020000,
+  "tokens": null,
+  "usage": null
+}
