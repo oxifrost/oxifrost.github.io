@@ -271,8 +271,8 @@
 <tr>
 <td data-label="Field"><code>result.<wbr>error</code></td>
 <td data-label="Type">string or null</td>
-<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. When a stream breaks off, <code>ReadError</code> says that the provider ended it, and <code>ConnectionClosed</code> that the caller left. On a WebSocket for Responses <code>ConnectionClosed</code> can also mean that the provider kept its stream open for more than a second after the last event. The caller has all that the provider said then. If <code>settlement_<wbr>failed</code> is true too, it can have got an <code>error</code> instead, or a close with 1011 after the answer. Two others say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started. On a WebSocket <code>AnswerCutOff</code> can also mean that the last message came and the gateway then closed the WebSocket with 1011. <code>OutcomeUnknown</code> is for <a href="#background-responses-that-did-not-run-to-their-end">a background response whose run was lost</a>, and for a call <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>. <code>NotSent</code> is for a batch that the gateway gave up before the provider got it. It costs nothing, and the caller finds no such batch any more</td>
-<td data-label="When it is missing">Null when nothing broke the call. That includes a call that the gateway refused, such as with a 429 for a limit. Missing for a classifier's call, and for the end of a batch that the provider got</td>
+<td data-label="What it means">The name of what broke the call, such as <code>ReadTimedout</code>. Use it for debugging. The names can change without a new format. When a stream breaks off, <code>ReadError</code> says that the provider ended it, and <code>ConnectionClosed</code> that the caller left. On a WebSocket for Responses <code>ConnectionClosed</code> can also mean that the provider kept its stream open for more than a second after the last event. The caller has all that the provider said then. If <code>settlement_<wbr>failed</code> is true too, it can have got an <code>error</code> instead, or a close with 1011 after the answer. Two others say that the caller got no answer or only its beginning, because the gateway could not save the bill: <code>AnswerWithheld</code> with status 503, and <code>AnswerCutOff</code> when the answer had started. On a WebSocket <code>AnswerCutOff</code> can also mean that the last message came and the gateway then closed the WebSocket with 1011. <code>OutcomeUnknown</code> is for <a href="#background-responses-that-did-not-run-to-their-end">a background response whose run was lost</a>, and for a call <a href="#a-call-that-a-crash-has-cut">that a crash has cut</a>. <code>NotSent</code> is for a batch that the gateway gave up before the provider got it. It costs nothing, <a href="#what-a-cut-batch-was-charged">with one rare exception</a>, and the caller finds no such batch any more</td>
+<td data-label="When it is missing">Null when nothing broke the call. That includes a call that the gateway refused, such as with a 429 for a limit. Missing for a classifier's call, and for the end of a batch that the provider has told</td>
 </tr>
 <tr>
 <td data-label="Field"><code>result.<wbr>reason</code></td>
@@ -689,7 +689,7 @@
 <td data-label="Field"><code>estimated_<wbr>nanos</code></td>
 <td data-label="Type">integer or null, nano-USD</td>
 <td data-label="What it means">What the gateway expected the call to cost</td>
-<td data-label="When it is missing">Null when there is no price, when the call was refused before, and at the end of a batch. The event of the batch's creation has it</td>
+<td data-label="When it is missing">Null when there is no price, when the call was refused before, and at the end of a batch. The event of the batch's creation has it. The end of a batch has it too when this <a href="#what-a-cut-batch-was-charged">estimate was final</a> before the bill came, or when nobody knows how the batch ended</td>
 </tr>
 <tr>
 <td data-label="Field"><code>reserved_<wbr>nanos</code></td>
@@ -1124,7 +1124,19 @@
 </tbody>
 </table>
 <p>So the sum of <code>cost_<wbr>nanos</code>, or of <code>estimated_<wbr>nanos</code> where that is null, is still what the budgets have.</p>
-<p><strong>A batch has this event too,</strong> with the endpoint <code>/v1/batches</code> and the <code>batch_<wbr>id</code>, because a gateway without a table forgets its batches when it stops. The provider can still run the batch to its end. A batch whose end the provider never tells has this event too, and it comes only at the next start of the gateway. The event of the call that created it is another one. A Realtime session has one event for the whole session, and a WebSocket for Responses one for the request that ran.</p>
+<p>A Realtime session has one event for the whole session, and a WebSocket for Responses one for the request that ran.</p>
+<h3 id="what-a-cut-batch-was-charged">What a cut batch was charged</h3>
+<p><strong>A batch that runs over a restart has one event at its end, with its bill and its <code>batch_<wbr>status</code>,</strong> as if the gateway had never stopped. This is so for a gateway without a table that has the key for stored Responses. A batch without a budget has it too.</p>
+<p><strong>It gets <code>OutcomeUnknown</code> instead when nobody can say how it ended.</strong> The event has the endpoint <code>/v1/batches</code> and the <code>batch_<wbr>id</code>, and the estimate stays. No other event follows, also when its caller gets the results later. There are two cases:</p>
+<ul>
+<li><strong>The start can't go on with the batch.</strong> It had no key, or the key, the model, the payer or the provider account is missing now, or its list is damaged. The event comes at this start, and the log of the gateway names the reason.</li>
+<li><strong>The provider never says how it ended,</strong> until an hour after its <code>expires_<wbr>at</code>. The event comes at the next start of the gateway. For a batch without a budget it comes at once.</li>
+</ul>
+<p>If the caller asks for the batch after that and before the next start, and the provider says how it ended, the event comes then, with the <code>batch_<wbr>status</code>. For one hour more the bill still counts. Later the estimate is final: <code>cost_<wbr>nanos</code> is null, <code>charge_<wbr>basis</code> is <code>no_<wbr>usage</code>, and <code>estimated_<wbr>nanos</code> is what was charged.</p>
+<p><strong>A batch that the provider never got has <code>NotSent</code> and costs nothing.</strong> The exception is a batch that two starts found: the first one had no key, closed it at its estimate, and was cut off before it wrote the event. If the next start has the key, the event says <code>NotSent</code> and the estimate that was charged.</p>
+<p><strong>The event names the account and the groups that paid,</strong> also when the configuration has others for this caller by the time the batch ends.</p>
+<p><strong>With an SQS queue as the receiver and no table, the event of the end can be wrong or missing.</strong> This can happen only when the estimate was final before the gateway knew how the batch ended, or when the receiver became a queue while the batch ran. The event can then name the bill although the estimate was charged, or come a second time with the same <code>event_<wbr>id</code> and the bill, or not come at all. The receipt and the balance are right.</p>
+<p>The event of the call that created the batch is another one in all these cases.</p>
 <h2 id="the-whole-text-of-a-call">The whole text of a call</h2>
 <p>You can keep the whole text of the people that you name in <code>record_<wbr>text</code>, a list in the configuration of the gateway. It goes only to the receivers that you mark for text. The event of the call says with <code>text</code> that it follows, and either of the two can come first.</p>
 <table>
